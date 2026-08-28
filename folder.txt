@@ -1,0 +1,2 @@
+# Path to your media folder
+F:\

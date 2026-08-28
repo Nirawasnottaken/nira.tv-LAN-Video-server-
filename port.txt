@@ -1,0 +1,3 @@
+# Enter the server port below (Default: 80)
+# Port 80 allows accessing directly via http://192.168.29.65 without any port numbers
+80

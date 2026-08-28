@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>{{ video.title }} - Nira.tv Player</title>
+
+  <!-- Fonts & FontAwesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Bebas+Neue&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Video.js Official Framework CSS -->
+  <link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet">
+
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/watch.css">
+</head>
+<body class="nira-theme watch-page-body">
+
+  <!-- ================= EMBEDDED OFFLINE SVG ICONS ================= -->
+  <svg style="display: none;">
+    <defs>
+      <symbol id="n-play" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></symbol>
+      <symbol id="n-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></symbol>
+      <symbol id="n-skip-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+      <symbol id="n-skip-forward" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+      <symbol id="n-vol-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
+      <symbol id="n-vol-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></symbol>
+      <symbol id="n-vol-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></symbol>
+      <symbol id="n-fullscreen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></symbol>
+      <symbol id="n-compress" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 14h6m0 0v6m0-6L3 21m17-7h-6m0 0v6m0-6l7 7M14 4v6m0 0h6m-6 0L21 3M10 4v6m0 0H4m6 0L3 3"/></symbol>
+      <symbol id="n-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol>
+      <symbol id="n-next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor"/><line x1="19" y1="5" x2="19" y2="19"/></symbol>
+      <symbol id="n-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></symbol>
+      <symbol id="n-times" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+      <symbol id="n-bolt" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+      <symbol id="n-subtitles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 9H8a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2"/><path d="M18 9h-2a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2"/></symbol>
+      <symbol id="n-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></symbol>
+      <symbol id="n-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></symbol>
+      <symbol id="n-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></symbol>
+      <symbol id="n-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- ================= WATCH PAGE HEADER ================= -->
+  <header class="watch-header">
+    <div class="watch-header-left">
+      <a href="/" class="watch-back-btn" title="Back to Browsing (Esc)">
+        <svg class="n-icon"><use href="#n-arrow-left"></use></svg>
+        <span class="back-text">Back to Home</span>
+      </a>
+      <a href="/" class="brand-logo mini-logo">
+        <span class="logo-red">NIRA</span><span class="logo-dot">.</span><span class="logo-tv">TV</span>
+      </a>
+    </div>
+
+    <div class="watch-header-center">
+      <h2 class="watch-title" id="watchVideoTitle">{{ video.title }}</h2>
+      {% if video.is_series and video.episode_label %}
+        <span class="player-badge" id="watchEpBadge">{{ video.episode_label }}</span>
+      {% endif %}
+    </div>
+
+    <div class="watch-header-right">
+      <div class="player-media-badges">
+        <span class="media-info-pill" id="watchHeaderQualityPill">{{ video.quality or '1080p FHD' }}</span>
+        <span class="media-info-pill" id="watchHeaderAudioPill">{{ video.audio or '5.1 Surround' }}</span>
+      </div>
+      <span class="watch-lan-pill">{{ server_info.lan_ip }}:{{ server_info.port }}</span>
+    </div>
+  </header>
+
+  <!-- ================= MAIN CINEMATIC PLAYER CONTAINER ================= -->
+  <main class="watch-main-content">
+
+    <!-- Responsive Video.js Stage Container -->
+    <div class="watch-videojs-box" id="playerStage">
+
+      <!-- Resume Prompt Toast -->
+      <div class="resume-toast" id="resumeToast" style="display: none;">
+        <div class="resume-text">
+          <svg class="n-icon"><use href="#n-film"></use></svg> Resume from <span id="resumeTimeDisplay">00:00</span>?
+        </div>
+        <div class="resume-btns">
+          <button class="btn-toast-primary" id="btnResumeYes">Resume</button>
+          <button class="btn-toast-secondary" id="btnResumeNo">Start Over</button>
+        </div>
+      </div>
+
+      <!-- VIDEO.JS HTML5 PLAYER (videojs.org) -->
+      <video-js
+        id="niraVideoPlayer"
+        class="video-js vjs-big-play-centered vjs-nira-skin vjs-fluid"
+        controls
+        preload="auto"
+        playsinline
+        crossorigin="anonymous"
+        poster="{{ video.poster_url }}">
+        <source src="{{ video.stream_url }}?quality=direct" type="video/mp4">
+        {% if video.has_subtitles %}
+          <track kind="subtitles" src="/api/subtitle/{{ video.id }}" srclang="en" label="English" default>
+        {% endif %}
+      </video-js>
+
+    </div>
+
+    <!-- ================= DETAILS & EPISODES SECTION BELOW PLAYER ================= -->
+    <div class="watch-details-section" id="watchDetailsSection">
+      
+      <!-- TV SERIES EPISODES HUB (If Series) -->
+      {% if video.is_series and series %}
+        <div class="series-episodes-hub" id="seriesEpisodesHub">
+          <div class="series-hub-header">
+            <div class="hub-header-info">
+              <span class="hub-kicker">TV SERIES</span>
+              <h2 class="hub-series-title">{{ series.title }}</h2>
+              <div class="hub-meta-row">
+                <span class="meta-badge">{{ series.quality or '1080p HD' }}</span>
+                <span>{{ series.year or '2024' }}</span>
+                <span>•</span>
+                <span>{{ series.total_episodes }} Total Episodes</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Season Tabs -->
+          <div class="season-tabs" id="watchSeasonTabs">
+            {% if series.seasons %}
+              {% for s_num, eps in series.seasons.items() %}
+                <button class="season-tab-btn {% if loop.first %}active{% endif %}" data-season="{{ s_num }}">
+                  Season {{ s_num }} ({{ eps|length }} EP)
+                </button>
+              {% endfor %}
+            {% endif %}
+          </div>
+
+          <!-- Episodes List Grid -->
+          <div class="episodes-list-grid" id="watchEpisodesGrid">
+            {% for ep in playlist %}
+              <a href="/watch/{{ ep.id }}" class="episode-row-card {% if ep.id == video.id %}active-playing{% endif %}">
+                <div class="ep-row-left">
+                  <div class="ep-num-pill">{{ ep.episode_label or loop.index }}</div>
+                  <div class="ep-text-meta">
+                    <div class="ep-row-title">{{ ep.title }}</div>
+                    <div class="ep-row-sub">{{ ep.quality or 'HD' }} • {{ ep.audio or '5.1' }} • {{ ep.size or '' }}</div>
+                  </div>
+                </div>
+                <div class="ep-row-right">
+                  <span class="ep-action-btn">
+                    {% if ep.id == video.id %}
+                      <span class="badge-playing">▶ Now Playing</span>
+                    {% else %}
+                      <svg class="n-icon"><use href="#n-play"></use></svg> Play
+                    {% endif %}
+                  </span>
+                </div>
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      {% else %}
+        <!-- MOVIE DETAILS -->
+        <div class="movie-details-hub">
+          <div class="movie-hub-header">
+            <h1 class="movie-hub-title">{{ video.title }}</h1>
+            <div class="movie-hub-meta">
+              <span class="meta-pill meta-red">{{ video.quality or '1080p FHD' }}</span>
+              <span class="meta-pill meta-cyan">{{ video.audio or '5.1 Surround' }}</span>
+              <span class="meta-pill">{{ video.year or '2024' }}</span>
+              <span class="meta-pill">{{ video.size or '' }}</span>
+              <span class="meta-pill">{{ video.ext|upper or 'MP4' }}</span>
+            </div>
+            {% if video.tags %}
+              <div class="movie-hub-tags">
+                {% for tag in video.tags %}
+                  <a href="/#tags" class="tag-pill">{{ tag }}</a>
+                {% endfor %}
+              </div>
+            {% endif %}
+            <p class="movie-hub-desc">Direct high-speed stream for <strong>{{ video.filename }}</strong> with hardware acceleration.</p>
+          </div>
+        </div>
+      {% endif %}
+
+    </div>
+
+  </main>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Video.js Official Engine -->
+  <script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
+
+  <!-- Inject Bootstrap Data & Watch Controller -->
+  <script>
+    window.INITIAL_VIDEO = {{ video_json|safe }};
+    window.INITIAL_SERIES = {{ series_json|safe }};
+    window.INITIAL_PLAYLIST = {{ playlist_json|safe }};
+  </script>
+
+  <script src="/static/js/watch.js"></script>
+</body>
+</html>

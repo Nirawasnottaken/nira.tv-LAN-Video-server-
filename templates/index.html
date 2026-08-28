@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Nira.tv - Cinematic LAN Video Streaming</title>
+  
+  <!-- Fonts & FontAwesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Bebas+Neue&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="nira-theme">
+
+  <!-- ================= EMBEDDED OFFLINE SVG ICONS ================= -->
+  <svg style="display: none;">
+    <defs>
+      <symbol id="n-play" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></symbol>
+      <symbol id="n-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></symbol>
+      <symbol id="n-skip-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+      <symbol id="n-skip-forward" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+      <symbol id="n-vol-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
+      <symbol id="n-vol-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></symbol>
+      <symbol id="n-vol-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></symbol>
+      <symbol id="n-fullscreen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></symbol>
+      <symbol id="n-compress" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 14h6m0 0v6m0-6L3 21m17-7h-6m0 0v6m0-6l7 7M14 4v6m0 0h6m-6 0L21 3M10 4v6m0 0H4m6 0L3 3"/></symbol>
+      <symbol id="n-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+      <symbol id="n-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></symbol>
+      <symbol id="n-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></symbol>
+      <symbol id="n-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
+      <symbol id="n-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+      <symbol id="n-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></symbol>
+      <symbol id="n-times" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+      <symbol id="n-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol>
+      <symbol id="n-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></symbol>
+      <symbol id="n-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></symbol>
+      <symbol id="n-tv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></symbol>
+      <symbol id="n-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></symbol>
+      <symbol id="n-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></symbol>
+      <symbol id="n-subtitles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 9H8a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2"/><path d="M18 9h-2a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2"/></symbol>
+      <symbol id="n-pip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/></symbol>
+      <symbol id="n-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+      <symbol id="n-bolt" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+      <symbol id="n-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
+      <symbol id="n-next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor"/><line x1="19" y1="5" x2="19" y2="19"/></symbol>
+      <symbol id="n-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></symbol>
+      <symbol id="n-arrow-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></symbol>
+      <symbol id="n-arrow-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></symbol>
+      <symbol id="n-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></symbol>
+      <symbol id="n-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.912 5.885L20 10l-5.088 3.115L16 19l-4-2.472L8 19l1.088-5.885L4 10l6.088-1.115z"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- ================= TOP NAVIGATION BAR ================= -->
+  <header class="navbar" id="mainNavbar">
+    <div class="nav-left">
+      <a href="#" class="brand-logo" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;">
+        <span class="logo-red">NIRA</span><span class="logo-dot">.</span><span class="logo-tv">TV</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#home" class="nav-item active" data-filter="all">Home</a>
+        <a href="#movies" class="nav-item" data-filter="movies">Movies</a>
+        <a href="#series" class="nav-item" data-filter="series">Series</a>
+        <a href="#all" class="nav-item" data-filter="all_videos">All Videos</a>
+        <a href="#tags" class="nav-item" data-filter="tags">Categories & Tags</a>
+        <a href="#mylist" class="nav-item" data-filter="mylist">My List <span class="list-badge" id="myListCount">0</span></a>
+      </nav>
+    </div>
+
+    <div class="nav-right">
+      <!-- Search Input -->
+      <div class="search-box" id="searchBox">
+        <svg class="n-icon search-icon"><use href="#n-search"></use></svg>
+        <input type="text" id="searchInput" placeholder="Search movies, series, tags, episodes..." autocomplete="off">
+        <button class="search-clear" id="searchClearBtn" style="display:none;"><svg class="n-icon"><use href="#n-times"></use></svg></button>
+      </div>
+
+      <!-- LAN IP Status -->
+      <button class="icon-btn lan-badge-btn" id="lanShareBtn" title="LAN Streaming Status">
+        <svg class="n-icon" style="color: var(--cyan-accent);"><use href="#n-wifi"></use></svg>
+        <span class="lan-ip-text" id="navbarLanIp">LAN Ready</span>
+      </button>
+
+      <!-- Rescan Folder -->
+      <button class="icon-btn" id="rescanBtn" title="Rescan folder for new media">
+        <svg class="n-icon" id="rescanIcon"><use href="#n-sync"></use></svg>
+      </button>
+
+      <!-- Folder Settings -->
+      <button class="icon-btn" id="folderSettingsBtn" title="Media Folder Configuration">
+        <svg class="n-icon"><use href="#n-folder"></use></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= MAIN VIEW CONTAINER ================= -->
+  <main class="main-container" id="mainContainer">
+
+    <!-- SEARCH / FILTER RESULTS GRID (Hidden when inactive) -->
+    <section class="search-results-section" id="searchResultsSection" style="display: none;">
+      <div class="section-header">
+        <h2 class="section-title"><svg class="n-icon section-icon"><use href="#n-sliders"></use></svg> <span id="searchQueryDisplay">Results</span></h2>
+        <span class="results-count" id="searchResultsCount">0 items</span>
+      </div>
+      <div class="video-grid" id="searchResultsGrid"></div>
+    </section>
+
+    <!-- ================= LIBRARY LOADING SPINNER ================= -->
+    <div class="library-loader" id="libraryLoader" style="display: flex;">
+      <div class="loader-spinner"></div>
+      <div class="loader-text">Loading Media Library...</div>
+    </div>
+
+    <!-- ================= MOVIE SPOTLIGHT SECTION ================= -->
+    <section class="spotlight-section" id="spotlightSection" style="display: none;">
+
+      <div class="spotlight-backdrop" id="spotlightBackdrop"></div>
+      <div class="spotlight-gradient-overlay"></div>
+      <div class="spotlight-bottom-fade"></div>
+
+      <div class="spotlight-content">
+        <div class="spotlight-badge-row">
+          <span class="spotlight-rank-badge" id="spotlightRank"><svg class="n-icon"><use href="#n-bolt"></use></svg> #1 MOVIE SPOTLIGHT</span>
+          <span class="spotlight-quality-badge" id="spotlightQuality">4K UHD</span>
+          <span class="spotlight-audio-badge" id="spotlightAudio">5.1 SURROUND</span>
+        </div>
+
+        <h1 class="spotlight-title" id="spotlightTitle">Spotlight Title</h1>
+
+        <div class="spotlight-meta-row">
+          <span class="spotlight-year" id="spotlightYear">2024</span>
+          <span class="meta-dot">•</span>
+          <span class="spotlight-type" id="spotlightType">FEATURE FILM</span>
+          <span class="meta-dot">•</span>
+          <span class="spotlight-size" id="spotlightSize">2.4 GB</span>
+        </div>
+
+        <!-- Spotlight Tags Row -->
+        <div class="spotlight-tags-row" id="spotlightTags"></div>
+
+        <p class="spotlight-desc" id="spotlightDesc">
+          Streaming directly from your high-speed local network storage with instant seeking and pristine picture quality.
+        </p>
+
+        <div class="spotlight-actions">
+          <button class="btn btn-primary" id="spotlightPlayBtn">
+            <svg class="n-icon"><use href="#n-play"></use></svg> Watch Now
+          </button>
+          <button class="btn btn-secondary" id="spotlightInfoBtn">
+            <svg class="n-icon"><use href="#n-info"></use></svg> Details
+          </button>
+          <button class="btn btn-icon-round" id="spotlightMyListBtn" title="Add to My List">
+            <svg class="n-icon" id="spotlightMyListIcon"><use href="#n-plus"></use></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Spotlight Carousel Controls (Previous / Next) -->
+      <div class="spotlight-nav">
+        <button class="spotlight-arrow" id="spotlightPrevBtn" title="Previous Spotlight"><svg class="n-icon"><use href="#n-chevron-left"></use></svg></button>
+        <div class="spotlight-indicators" id="spotlightIndicators"></div>
+        <button class="spotlight-arrow" id="spotlightNextBtn" title="Next Spotlight"><svg class="n-icon"><use href="#n-chevron-right"></use></svg></button>
+      </div>
+    </section>
+
+    <!-- ================= CAROUSEL ROWS ================= -->
+    <div class="content-rows" id="contentRows">
+
+      <!-- CONTINUE WATCHING -->
+      <section class="carousel-section" id="continueWatchingSection" style="display: none;">
+        <div class="section-header">
+          <h2 class="section-title"><svg class="n-icon section-icon"><use href="#n-film"></use></svg> Continue Watching</h2>
+        </div>
+        <div class="carousel-container">
+          <button class="carousel-arrow arrow-left" onclick="scrollCarousel('continue-watching', -1)"><svg class="n-icon"><use href="#n-chevron-left"></use></svg></button>
+          <div class="carousel-track" id="continueWatchingTrack"></div>
+          <button class="carousel-arrow arrow-right" onclick="scrollCarousel('continue-watching', 1)"><svg class="n-icon"><use href="#n-chevron-right"></use></svg></button>
+        </div>
+      </section>
+
+      <!-- TV SERIES & SHOWS -->
+      <section class="carousel-section" id="seriesSection" style="display: none;">
+        <div class="section-header">
+          <h2 class="section-title"><svg class="n-icon section-icon"><use href="#n-tv"></use></svg> TV Shows & Series</h2>
+          <span class="section-subtext" id="seriesCountSub">0 Series</span>
+        </div>
+        <div class="carousel-container">
+          <button class="carousel-arrow arrow-left" onclick="scrollCarousel('series', -1)"><svg class="n-icon"><use href="#n-chevron-left"></use></svg></button>
+          <div class="carousel-track" id="seriesTrack"></div>
+          <button class="carousel-arrow arrow-right" onclick="scrollCarousel('series', 1)"><svg class="n-icon"><use href="#n-chevron-right"></use></svg></button>
+        </div>
+      </section>
+
+      <!-- MOVIES ROW -->
+      <section class="carousel-section" id="moviesSection" style="display: none;">
+        <div class="section-header">
+          <h2 class="section-title"><svg class="n-icon section-icon"><use href="#n-film"></use></svg> Movies</h2>
+          <span class="section-subtext" id="moviesCountSub">0 Movies</span>
+        </div>
+        <div class="carousel-container">
+          <button class="carousel-arrow arrow-left" onclick="scrollCarousel('movies', -1)"><svg class="n-icon"><use href="#n-chevron-left"></use></svg></button>
+          <div class="carousel-track" id="moviesTrack"></div>
+          <button class="carousel-arrow arrow-right" onclick="scrollCarousel('movies', 1)"><svg class="n-icon"><use href="#n-chevron-right"></use></svg></button>
+        </div>
+      </section>
+
+      <!-- ALL TITLES -->
+      <section class="carousel-section" id="allVideosSection" style="display: none;">
+        <div class="section-header">
+          <h2 class="section-title"><svg class="n-icon section-icon"><use href="#n-folder"></use></svg> All Folder Videos</h2>
+          <span class="section-subtext" id="allVideosCountSub">0 Videos</span>
+        </div>
+        <div class="carousel-container">
+          <button class="carousel-arrow arrow-left" onclick="scrollCarousel('all_videos', -1)"><svg class="n-icon"><use href="#n-chevron-left"></use></svg></button>
+          <div class="carousel-track" id="allVideosTrack"></div>
+          <button class="carousel-arrow arrow-right" onclick="scrollCarousel('all_videos', 1)"><svg class="n-icon"><use href="#n-chevron-right"></use></svg></button>
+      <!-- DEDICATED CATEGORIES & TAGS SECTION -->
+      <section class="carousel-section tags-dedicated-section" id="tagsSection">
+        <div class="section-header">
+          <h2 class="section-title"><svg class="n-icon section-icon"><use href="#n-tag"></use></svg> Explore Categories & Tags</h2>
+          <span class="section-subtext" id="tagsCountSub">0 Tags</span>
+        </div>
+        <div class="category-tags-grid" id="categoryTagsGrid">
+          <!-- Populated by JavaScript with interactive cards -->
+        </div>
+      </section>
+
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div class="empty-state" id="emptyState" style="display: none;">
+      <div class="empty-icon"><svg class="n-icon" style="width: 48px; height: 48px;"><use href="#n-folder"></use></svg></div>
+      <h2>No Videos Detected</h2>
+      <p id="emptyStatePath">Folder: ./media</p>
+      <p class="empty-subtext">Add video files or subfolders into your media directory, or change the target folder path below.</p>
+      <div class="empty-actions">
+        <button class="btn btn-primary" onclick="openFolderModal()"><svg class="n-icon"><use href="#n-folder"></use></svg> Configure Folder</button>
+        <button class="btn btn-secondary" onclick="triggerRescan()"><svg class="n-icon"><use href="#n-sync"></use></svg> Rescan</button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ================= CINEMATIC VIDEO PLAYER (SCROLL-DOWN SEASONS/EPISODES ENABLED) ================= -->
+  <div class="player-overlay" id="playerOverlay" style="display: none;">
+
+    <!-- TOP CINEMATIC VIDEO STAGE (100vh) -->
+    <div class="player-stage" id="playerStage">
+
+      <!-- Resume Prompt Toast -->
+      <div class="resume-toast" id="resumeToast" style="display: none;">
+        <div class="resume-text">
+          <svg class="n-icon"><use href="#n-film"></use></svg> Resume from <span id="resumeTimeDisplay">00:00</span>?
+        </div>
+        <div class="resume-btns">
+          <button class="btn-toast-primary" id="btnResumeYes">Resume</button>
+          <button class="btn-toast-secondary" id="btnResumeNo">Start Over</button>
+        </div>
+      </div>
+
+      <!-- Floating Top Header Bar -->
+      <div class="player-header" id="playerHeader">
+        <button class="player-back-btn" id="playerBackBtn" title="Back to Browsing (Esc)">
+          <svg class="n-icon"><use href="#n-arrow-left"></use></svg>
+        </button>
+        <div class="player-title-info">
+          <div class="player-title-row">
+            <h3 id="playerVideoTitle">Movie Title</h3>
+            <span class="player-badge" id="playerEpBadge" style="display:none;">S01:E01</span>
+          </div>
+          <span class="player-subinfo" id="playerVideoSub">1080p FHD • 5.1 Surround</span>
+        </div>
+
+        <div class="player-header-right">
+          <button class="player-episodes-jump-btn" id="playerEpJumpHeaderBtn" style="display:none;" title="Jump to Season Episodes">
+            <svg class="n-icon"><use href="#n-list"></use></svg> <span>Episodes & Seasons</span>
+          </button>
+          <div class="player-media-badges">
+            <span class="media-info-pill" id="playerHeaderQualityPill">1080p FHD</span>
+            <span class="media-info-pill" id="playerHeaderAudioPill">5.1 Surround</span>
+          </div>
+          <button class="player-close-modal-btn" id="playerCloseBtn" title="Close Player (Esc)">
+            <svg class="n-icon"><use href="#n-times"></use></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Center Play/Buffering State Indicator -->
+      <div class="player-center-state" id="playerCenterState">
+        <div class="player-spinner" id="playerSpinner" style="display: none;"></div>
+        <div class="player-big-play" id="playerBigPlay"><svg class="n-icon" style="width: 36px; height: 36px;"><use href="#n-play"></use></svg></div>
+      </div>
+
+      <!-- HTML5 Video Element Container -->
+      <div class="video-wrapper" id="videoWrapper">
+        <video id="videoElement" playsinline preload="auto" crossorigin="anonymous">
+          <track id="playerSubTrack" kind="subtitles" label="English" srclang="en" default>
+        </video>
+      </div>
+
+      <!-- FLOATING GLASSMORPHIC CONTROL DOCK -->
+      <div class="player-dock-wrapper" id="playerControls">
+        <div class="player-dock">
+
+          <!-- Glowing Progress Timeline -->
+          <div class="player-timeline" id="playerTimeline">
+            <div class="timeline-buffer" id="timelineBuffer"></div>
+            <div class="timeline-progress" id="timelineProgress"></div>
+            <div class="timeline-scrubber" id="timelineScrubber"></div>
+            <div class="timeline-tooltip" id="timelineTooltip">00:00</div>
+          </div>
+
+          <!-- Dock Controls Row -->
+          <div class="dock-controls-row">
+            <!-- Left Controls -->
+            <div class="dock-group-left">
+              <!-- Play/Pause -->
+              <button class="dock-btn btn-dock-play" id="ctrlPlayPause" title="Play/Pause (Space)">
+                <svg class="n-icon" id="ctrlPlayIcon"><use href="#n-play"></use></svg>
+              </button>
+
+              <!-- Skip Backward 10s -->
+              <button class="dock-btn" id="ctrlSkipBack" title="Skip Backward 10s (Left Arrow)">
+                <svg class="n-icon"><use href="#n-skip-back"></use></svg>
+                <span class="dock-badge-num">10</span>
+              </button>
+
+              <!-- Skip Forward 10s -->
+              <button class="dock-btn" id="ctrlSkipForward" title="Skip Forward 10s (Right Arrow)">
+                <svg class="n-icon"><use href="#n-skip-forward"></use></svg>
+                <span class="dock-badge-num">10</span>
+              </button>
+
+              <!-- Volume Controller -->
+              <div class="volume-dock-group">
+                <button class="dock-btn" id="ctrlMute" title="Mute/Unmute (M)">
+                  <svg class="n-icon" id="ctrlVolumeIcon"><use href="#n-vol-up"></use></svg>
+                </button>
+                <div class="volume-slider-dock">
+                  <input type="range" class="dock-vol-slider" id="ctrlVolumeSlider" min="0" max="1" step="0.05" value="1">
+                </div>
+              </div>
+
+              <!-- Time Display -->
+              <div class="dock-time-display">
+                <span id="currentTime">00:00</span> <span class="time-slash">/</span> <span id="durationTime">00:00</span>
+              </div>
+            </div>
+
+            <!-- Right Controls -->
+            <div class="dock-group-right">
+              <!-- Next Episode Button -->
+              <button class="dock-btn" id="ctrlNextBtn" title="Next Episode" style="display:none;">
+                <svg class="n-icon"><use href="#n-next"></use></svg>
+              </button>
+
+              <!-- Episodes & Seasons Drawer Button -->
+              <button class="dock-btn" id="ctrlEpisodesDockBtn" title="Episodes & Seasons" style="display:none;">
+                <svg class="n-icon"><use href="#n-list"></use></svg>
+              </button>
+
+              <!-- QUALITY SELECTOR (Stream, 4k, 1080p, 720p, 420p) -->
+              <div class="dock-dropdown-container">
+                <button class="dock-btn quality-dock-btn" id="ctrlQualityBtn" title="Quality / Streaming Bitrate">
+                  <svg class="n-icon" id="ctrlQualityIcon"><use href="#n-bolt"></use></svg>
+                  <span id="qualityLabel">Stream</span>
+                </button>
+                <div class="dock-dropdown-menu" id="qualityMenu" style="display: none;">
+                  <div class="dock-dropdown-header">STREAM QUALITY</div>
+                  <div class="dock-opt active" data-quality="direct">
+                    <div class="opt-text-group">
+                      <div class="opt-title-line"><svg class="n-icon opt-check"><use href="#n-check"></use></svg> <span>⚡ Stream (Direct)</span></div>
+                      <span class="opt-sub">Original Master Quality • More Network</span>
+                    </div>
+                  </div>
+                  <div class="dock-opt" data-quality="4k">
+                    <div class="opt-text-group">
+                      <div class="opt-title-line"><svg class="n-icon opt-check"><use href="#n-check"></use></svg> <span>🌟 4K (2160p)</span></div>
+                      <span class="opt-sub">Ultra High Definition (~8.0 Mbps)</span>
+                    </div>
+                  </div>
+                  <div class="dock-opt" data-quality="1080p">
+                    <div class="opt-text-group">
+                      <div class="opt-title-line"><svg class="n-icon opt-check"><use href="#n-check"></use></svg> <span>💎 1080p FHD</span></div>
+                      <span class="opt-sub">Full High Definition (~3.5 Mbps)</span>
+                    </div>
+                  </div>
+                  <div class="dock-opt" data-quality="720p">
+                    <div class="opt-text-group">
+                      <div class="opt-title-line"><svg class="n-icon opt-check"><use href="#n-check"></use></svg> <span>⚡ 720p HD</span></div>
+                      <span class="opt-sub">Data Saver (~1.4 Mbps)</span>
+                    </div>
+                  </div>
+                  <div class="dock-opt" data-quality="420p">
+                    <div class="opt-text-group">
+                      <div class="opt-title-line"><svg class="n-icon opt-check"><use href="#n-check"></use></svg> <span>📉 420p SD</span></div>
+                      <span class="opt-sub">Mobile / Ultra Saver (~650 kbps)</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- AUDIO TRACK SELECTOR & FORMAT DISPLAY -->
+              <div class="dock-dropdown-container">
+                <button class="dock-btn audio-dock-btn" id="ctrlAudioBtn" title="Audio Tracks in Video">
+                  <svg class="n-icon"><use href="#n-vol-up"></use></svg>
+                  <span id="audioLabel">Audio</span>
+                </button>
+                <div class="dock-dropdown-menu" id="audioMenu" style="display: none;">
+                  <div class="dock-dropdown-header">AUDIO TRACKS IN FILE</div>
+                  <div id="audioTracksList">
+                    <div class="dock-opt active" data-track="0">
+                      <div class="opt-text-group">
+                        <div class="opt-title-line"><svg class="n-icon opt-check"><use href="#n-check"></use></svg> <span id="currentAudioTrackText">Default Audio (5.1 Surround)</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SUBTITLES SELECTOR (Tracks in file) -->
+              <div class="dock-dropdown-container">
+                <button class="dock-btn sub-dock-btn" id="ctrlSubtitles" title="Subtitles (C)">
+                  <svg class="n-icon" id="ctrlSubIcon"><use href="#n-subtitles"></use></svg>
+                  <span id="subtitlesLabel" style="display:none;">Sub</span>
+                </button>
+                <div class="dock-dropdown-menu" id="subtitlesMenu" style="display: none;">
+                  <div class="dock-dropdown-header">SUBTITLES IN FILE</div>
+                  <div class="dock-opt active" id="subOptOff" data-sub="off">
+                    <div class="opt-text-group">
+                      <div class="opt-title-line"><svg class="n-icon opt-check"><use href="#n-check"></use></svg> <span>🚫 Subtitles Off</span></div>
+                    </div>
+                  </div>
+                  <div id="subtitlesTracksList">
+                    <!-- Populated dynamically with subtitles found in file -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- Playback Speed -->
+              <div class="dock-dropdown-container">
+                <button class="dock-btn speed-dock-btn" id="ctrlSpeedBtn" title="Playback Speed">
+                  <span id="speedLabel">1.0x</span>
+                </button>
+                <div class="dock-dropdown-menu" id="speedMenu" style="display: none;">
+                  <div class="dock-dropdown-header">PLAYBACK SPEED</div>
+                  <div class="dock-opt" data-speed="0.5">0.5x Slower</div>
+                  <div class="dock-opt" data-speed="0.75">0.75x</div>
+                  <div class="dock-opt active" data-speed="1.0">1.0x Normal</div>
+                  <div class="dock-opt" data-speed="1.25">1.25x</div>
+                  <div class="dock-opt" data-speed="1.5">1.5x</div>
+                  <div class="dock-opt" data-speed="2.0">2.0x Faster</div>
+                </div>
+              </div>
+
+              <!-- Fullscreen Button -->
+              <button class="dock-btn" id="ctrlFullscreen" title="Fullscreen (F)">
+                <svg class="n-icon" id="ctrlFullscreenIcon"><use href="#n-fullscreen"></use></svg>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Scroll Down Cue Indicator -->
+      <div class="player-scroll-cue" id="playerScrollCue">
+        <button class="scroll-cue-btn" id="playerScrollCueBtn">
+          <span id="playerScrollCueText">Scroll down for Series Episodes & Details</span>
+          <svg class="n-icon cue-arrow-anim"><use href="#n-arrow-down"></use></svg>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- ================= SCROLL-DOWN CONTENT SECTION BELOW VIDEO ================= -->
+    <div class="player-scroll-content" id="playerScrollContent">
+
+      <!-- TV SERIES & EPISODES HUB (Shown when playing series) -->
+      <section class="player-series-hub" id="playerSeriesSection" style="display: none;">
+        <div class="player-series-header">
+          <div class="player-series-title-row">
+            <span class="series-pill-badge"><svg class="n-icon"><use href="#n-tv"></use></svg> TV SERIES HUB</span>
+            <h2 class="player-series-title" id="playerSeriesTitle">Series Title</h2>
+            <div class="player-series-meta">
+              <span id="playerSeriesEpCount">0 Episodes</span>
+              <span class="meta-dot">•</span>
+              <span id="playerSeriesQuality">1080p HD</span>
+              <span class="meta-dot">•</span>
+              <span id="playerSeriesYear">2024</span>
+            </div>
+          </div>
+          <!-- Series Tags -->
+          <div class="player-tags-container" id="playerSeriesTags"></div>
+        </div>
+
+        <!-- Season Selection Tabs -->
+        <div class="player-season-tabs" id="playerSeasonTabs"></div>
+
+        <!-- Episodes List Grid -->
+        <div class="player-episodes-grid" id="playerEpisodesGrid"></div>
+      </section>
+
+      <!-- STANDALONE MOVIE DETAILS & RECOMMENDED (Shown when playing movie) -->
+      <section class="player-movie-hub" id="playerMovieSection" style="display: none;">
+        <div class="player-movie-header">
+          <span class="spotlight-rank-badge"><svg class="n-icon"><use href="#n-film"></use></svg> FEATURE FILM</span>
+          <h2 class="player-movie-title" id="playerMovieTitle">Movie Title</h2>
+          <div class="player-movie-meta" id="playerMovieMeta">
+            <span id="playerMovieYear">2024</span>
+            <span class="meta-dot">•</span>
+            <span id="playerMovieQuality">1080p FHD</span>
+            <span class="meta-dot">•</span>
+            <span id="playerMovieAudio">5.1 Audio</span>
+            <span class="meta-dot">•</span>
+            <span id="playerMovieSize">1.8 GB</span>
+          </div>
+          <!-- Movie Tags -->
+          <div class="player-tags-container" id="playerMovieTags"></div>
+          <p class="player-movie-desc" id="playerMovieDesc">Streaming directly from your high-speed LAN storage.</p>
+        </div>
+
+        <!-- Up Next / Other Titles -->
+        <div class="player-upnext-section">
+          <h3 class="player-upnext-title"><svg class="n-icon"><use href="#n-film"></use></svg> More from Your Library</h3>
+          <div class="carousel-track" id="playerUpNextTrack"></div>
+        </div>
+      </section>
+
+      <!-- Back to Top Video Button -->
+      <button class="player-scroll-top-btn" id="playerScrollTopBtn" title="Back to Video">
+        <svg class="n-icon"><use href="#n-arrow-up"></use></svg>
+        <span>Back to Video</span>
+      </button>
+
+    </div>
+
+  </div>
+
+  <!-- ================= SERIES EPISODES HUB MODAL ================= -->
+  <div class="modal-backdrop" id="seriesModal" style="display: none;">
+    <div class="modal-content modal-series">
+      <button class="modal-close" onclick="closeSeriesModal()"><svg class="n-icon"><use href="#n-times"></use></svg></button>
+
+      <div class="series-modal-header" id="seriesModalBanner">
+        <div class="series-modal-overlay"></div>
+        <div class="series-modal-header-content">
+          <span class="series-pill-badge"><svg class="n-icon"><use href="#n-tv"></use></svg> TV SERIES</span>
+          <h2 class="series-modal-title" id="seriesModalTitle">Series Title</h2>
+          <div class="series-modal-stats">
+            <span id="seriesModalEpCount">0 Episodes</span>
+            <span class="meta-dot">•</span>
+            <span id="seriesModalQuality">1080p HD</span>
+            <span class="meta-dot">•</span>
+            <span id="seriesModalYear">2024</span>
+          </div>
+          <!-- Series Modal Tags -->
+          <div class="modal-tags-row" id="seriesModalTags"></div>
+          <button class="btn btn-primary" id="seriesPlayAllBtn" style="margin-top: 14px;">
+            <svg class="n-icon"><use href="#n-play"></use></svg> Play From Episode 1
+          </button>
+        </div>
+      </div>
+
+      <!-- Season Tabs & Episode List -->
+      <div class="series-modal-body">
+        <div class="season-tabs" id="seasonTabsContainer"></div>
+        <div class="series-episodes-grid" id="seriesEpisodesGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= DETAILS MODAL ================= -->
+  <div class="modal-backdrop" id="detailsModal" style="display: none;">
+    <div class="modal-content">
+      <button class="modal-close" id="modalCloseBtn"><svg class="n-icon"><use href="#n-times"></use></svg></button>
+      
+      <div class="modal-banner" id="modalBanner">
+        <div class="modal-banner-overlay"></div>
+        <div class="modal-banner-content">
+          <h2 class="modal-title" id="modalTitle">Movie Title</h2>
+          <!-- Details Modal Tags -->
+          <div class="modal-tags-row" id="detailsModalTags"></div>
+          <div class="modal-actions" style="margin-top: 12px;">
+            <button class="btn btn-primary" id="modalPlayBtn"><svg class="n-icon"><use href="#n-play"></use></svg> Play</button>
+            <button class="btn btn-icon-round" id="modalMyListBtn"><svg class="n-icon" id="modalMyListIcon"><use href="#n-plus"></use></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-left">
+          <div class="modal-meta-row">
+            <span class="modal-year" id="modalYear">2024</span>
+            <span class="badge-border" id="modalQuality">1080p FHD</span>
+            <span class="badge-border" id="modalAudio">5.1 Audio</span>
+            <span class="modal-size" id="modalSize">1.8 GB</span>
+          </div>
+          <p class="modal-desc" id="modalDesc">
+            Direct streaming from your local media storage with instantaneous seek response and ultra-smooth frame rate.
+          </p>
+        </div>
+
+        <div class="modal-right">
+          <div class="meta-item">
+            <span class="meta-label">Format:</span>
+            <span class="meta-value" id="modalFormat">MP4 Video</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">File Path:</span>
+            <span class="meta-value path-text" id="modalPath">./media/movie.mp4</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Subtitles:</span>
+            <span class="meta-value" id="modalSubtitles">None</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LAN SHARE MODAL ================= -->
+  <div class="modal-backdrop" id="lanModal" style="display: none;">
+    <div class="modal-content modal-small">
+      <button class="modal-close" onclick="closeLanModal()"><svg class="n-icon"><use href="#n-times"></use></svg></button>
+      <div class="lan-modal-header">
+        <div class="lan-modal-icon"><svg class="n-icon" style="width: 28px; height: 28px; color: var(--cyan-accent);"><use href="#n-wifi"></use></svg></div>
+        <h2>Stream on Other Devices</h2>
+        <p>Ensure your Smart TV, phone, or other computer is on the same Wi-Fi, then open one of the addresses below:</p>
+      </div>
+
+      <!-- Multiple LAN Interfaces Container -->
+      <div class="lan-interfaces-list" id="lanInterfacesList"></div>
+
+      <div class="lan-tips">
+        <div class="tip-item">
+          <svg class="n-icon" style="color: var(--primary-red); width: 20px; height: 20px; flex-shrink: 0;"><use href="#n-bolt"></use></svg>
+          <div>
+            <strong>Cannot connect from another device?</strong>
+            <span>Run <code>allow_firewall.bat</code> as Administrator to allow Windows Firewall access on port 5000.</span>
+          </div>
+        </div>
+        <div class="tip-item">
+          <svg class="n-icon" style="color: var(--cyan-accent); width: 20px; height: 20px; flex-shrink: 0;"><use href="#n-tv"></use></svg>
+          <div>
+            <strong>Smart TVs & FireStick:</strong>
+            <span>Open your TV browser (Silk / Chrome / WebOS) and enter the LAN URL above.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FOLDER SETTINGS MODAL ================= -->
+  <div class="modal-backdrop" id="folderModal" style="display: none;">
+    <div class="modal-content modal-small">
+      <button class="modal-close" onclick="closeFolderModal()"><svg class="n-icon"><use href="#n-times"></use></svg></button>
+      <div class="folder-modal-header">
+        <div class="folder-modal-icon"><svg class="n-icon" style="width: 28px; height: 28px; color: var(--primary-red);"><use href="#n-folder"></use></svg></div>
+        <h2>Media Folder Settings</h2>
+        <p>Currently configured directory in <code>folder.txt</code>:</p>
+      </div>
+
+      <div class="folder-input-group">
+        <label for="folderPathInput">Folder Path (Absolute or Relative):</label>
+        <input type="text" id="folderPathInput" placeholder="e.g. D:\Movies or C:\Users\Media or ./media">
+        <div class="folder-modal-actions">
+          <button class="btn btn-primary" id="saveFolderBtn" onclick="saveFolderPath()"><svg class="n-icon"><use href="#n-check"></use></svg> Save & Rescan</button>
+        </div>
+      </div>
+
+      <!-- Streaming Mode Setting -->
+      <div class="stream-settings-group">
+        <label class="stream-settings-label">Streaming Network Mode:</label>
+        <div class="stream-mode-options">
+          <div class="stream-mode-card active" id="modalModeDirect" onclick="setGlobalStreamMode('direct')">
+            <div class="mode-card-radio"></div>
+            <div class="mode-card-content">
+              <div class="mode-card-title"><svg class="n-icon" style="color: var(--primary-red);"><use href="#n-bolt"></use></svg> 1. Direct Stream</div>
+              <div class="mode-card-desc">Original Master Quality • Uses more network</div>
+            </div>
+          </div>
+          <div class="stream-mode-card" id="modalModeCompressed" onclick="setGlobalStreamMode('compressed')">
+            <div class="mode-card-radio"></div>
+            <div class="mode-card-content">
+              <div class="mode-card-title"><svg class="n-icon" style="color: var(--cyan-accent);"><use href="#n-sliders"></use></svg> 2. Compressed Stream</div>
+              <div class="mode-card-desc">High-Efficiency Data Saver • Less network usage</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="folder-info-box">
+        <p><strong>Total Videos:</strong> <span id="settingsTotalVideos">0</span></p>
+        <p><strong>Full Path:</strong> <span id="settingsFullPath">./media</span></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <script src="/static/js/player.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
