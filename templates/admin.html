@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Admin Dashboard - Nira.tv</title>
+
+  <!-- Google Fonts & FontAwesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Bebas+Neue&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body class="nira-theme admin-body">
+
+  <!-- Embedded SVG Icons -->
+  <svg style="display: none;">
+    <defs>
+      <symbol id="n-play" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></symbol>
+      <symbol id="n-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol>
+      <symbol id="n-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></symbol>
+      <symbol id="n-tv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></symbol>
+      <symbol id="n-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
+      <symbol id="n-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></symbol>
+      <symbol id="n-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+      <symbol id="n-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+      <symbol id="n-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></symbol>
+      <symbol id="n-times" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+      <symbol id="n-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></symbol>
+      <symbol id="n-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+      <symbol id="n-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
+      <symbol id="n-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+      <symbol id="n-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></symbol>
+      <symbol id="n-bolt" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+      <symbol id="n-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+      <symbol id="n-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></symbol>
+      <symbol id="n-hard-drive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="12" x2="2" y2="12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" y1="16" x2="6.01" y2="16"/><line x1="10" y1="16" x2="10.01" y2="16"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- ================= TOP ADMIN NAVBAR ================= -->
+  <header class="admin-navbar">
+    <div class="admin-nav-left">
+      <a href="/" class="admin-back-btn" title="Back to Streaming Site">
+        <svg class="n-icon"><use href="#n-arrow-left"></use></svg>
+        <span>Back to Home</span>
+      </a>
+      <a href="/admin" class="admin-brand">
+        <span class="logo-red">NIRA</span><span class="logo-dot">.</span><span class="logo-tv">TV</span>
+        <span class="admin-badge"><svg class="n-icon"><use href="#n-shield"></use></svg> ADMIN DASHBOARD</span>
+      </a>
+    </div>
+
+    <div class="admin-nav-right">
+      <button class="btn btn-secondary btn-sm" id="btnAdminRescan" title="Rescan media files">
+        <svg class="n-icon"><use href="#n-sync"></use></svg> <span>Rescan Files</span>
+      </button>
+      <span class="admin-lan-pill" id="adminLanPill">{{ server_info.lan_ip }}:{{ server_info.port }}</span>
+    </div>
+  </header>
+
+  <!-- ================= MAIN ADMIN CONTAINER ================= -->
+  <main class="admin-main">
+
+    <!-- TAB CONTROLS -->
+    <nav class="admin-tabs">
+      <button class="admin-tab-btn active" data-tab="tab-movies">
+        <svg class="n-icon"><use href="#n-film"></use></svg> Movies & Series Manager
+      </button>
+      <button class="admin-tab-btn" data-tab="tab-seasons">
+        <svg class="n-icon"><use href="#n-tv"></use></svg> Seasons & Shows Creator
+      </button>
+      <button class="admin-tab-btn" data-tab="tab-filesystem">
+        <svg class="n-icon"><use href="#n-folder"></use></svg> Media File System & Saver
+      </button>
+      <button class="admin-tab-btn" data-tab="tab-site">
+        <svg class="n-icon"><use href="#n-sliders"></use></svg> Site Description & Settings
+      </button>
+    </nav>
+
+    <!-- STATS OVERVIEW CARDS -->
+    <section class="admin-stats-grid" id="statsGrid">
+      <div class="stat-card">
+        <div class="stat-icon icon-red"><svg class="n-icon"><use href="#n-film"></use></svg></div>
+        <div class="stat-info">
+          <span class="stat-label">Standalone Movies</span>
+          <span class="stat-value" id="statMoviesCount">0</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon icon-purple"><svg class="n-icon"><use href="#n-tv"></use></svg></div>
+        <div class="stat-info">
+          <span class="stat-label">TV Series & Shows</span>
+          <span class="stat-value" id="statSeriesCount">0</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon icon-cyan"><svg class="n-icon"><use href="#n-hard-drive"></use></svg></div>
+        <div class="stat-info">
+          <span class="stat-label">Storage Drive Free</span>
+          <span class="stat-value" id="statDiskFree">0 GB</span>
+          <span class="stat-sub" id="statDiskTotal">of 0 GB</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon icon-green"><svg class="n-icon"><use href="#n-bolt"></use></svg></div>
+        <div class="stat-info">
+          <span class="stat-label">FFmpeg & VLC Engine</span>
+          <span class="stat-value text-green" id="statEngines">Ready</span>
+          <span class="stat-sub">Hardware Accelerated</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 1: MOVIES & SERIES MANAGER ================= -->
+    <section class="admin-tab-content active" id="tab-movies">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Movies & Media Manager</h2>
+          <p class="panel-sub">Rename movie titles, edit descriptions & synopsis, customize tags, and toggle Hero Spotlight banner.</p>
+        </div>
+        <div class="panel-actions">
+          <div class="search-box">
+            <svg class="n-icon search-icon"><use href="#n-search"></use></svg>
+            <input type="text" id="adminMediaSearch" placeholder="Filter movies by title, year, tags...">
+          </div>
+          <select id="adminTypeFilter" class="admin-select">
+            <option value="all">All Content</option>
+            <option value="movies">Movies Only</option>
+            <option value="series">Series Episodes Only</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Items Table -->
+      <div class="admin-table-container">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th style="width: 70px;">Poster</th>
+              <th>Title & Filename</th>
+              <th style="width: 100px;">Type</th>
+              <th style="width: 80px;">Year</th>
+              <th style="width: 100px;">Quality</th>
+              <th style="width: 120px;">Spotlight</th>
+              <th style="width: 190px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="adminMediaTableBody">
+            <tr>
+              <td colspan="7" class="loading-cell">Loading library media...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: SEASONS & SHOWS CREATOR ================= -->
+    <section class="admin-tab-content" id="tab-seasons">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">TV Series, Shows & Seasons Manager</h2>
+          <p class="panel-sub">Group movies into franchise collections, manage seasons 1, 2, 3..., re-order episodes, and customize series descriptions.</p>
+        </div>
+        <div class="panel-actions">
+          <button class="btn btn-primary" id="btnOpenCreateSeriesModal">
+            <svg class="n-icon"><use href="#n-plus"></use></svg> Create New Franchise / Series
+          </button>
+        </div>
+      </div>
+
+      <div class="series-cards-grid" id="adminSeriesGrid">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: MEDIA FILE SYSTEM & MOVIE SAVER ================= -->
+    <section class="admin-tab-content" id="tab-filesystem">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Media Storage File System</h2>
+          <p class="panel-sub">Upload movie files, create clean folders, move/organize files, and download directly from web URLs into your storage.</p>
+        </div>
+        <div class="panel-actions">
+          <button class="btn btn-primary" id="btnOpenUploadModal">
+            <svg class="n-icon"><use href="#n-upload"></use></svg> Upload Movie Files
+          </button>
+          <button class="btn btn-secondary" id="btnOpenDownloadModal">
+            <svg class="n-icon"><use href="#n-download"></use></svg> Save from Web URL
+          </button>
+          <button class="btn btn-secondary" id="btnNewFolderModal">
+            <svg class="n-icon"><use href="#n-folder"></use></svg> New Folder
+          </button>
+        </div>
+      </div>
+
+      <!-- File Manager Breadcrumbs -->
+      <div class="fs-breadcrumbs" id="fsBreadcrumbs">
+        <span class="crumb root-crumb" data-path="">📁 Media Storage</span>
+      </div>
+
+      <!-- File Manager Grid / Explorer -->
+      <div class="fs-explorer-box">
+        <div class="fs-table-container">
+          <table class="fs-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th style="width: 120px;">Type / Ext</th>
+                <th style="width: 120px;">File Size</th>
+                <th style="width: 160px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="fsTableBody">
+              <tr><td colspan="4" class="loading-cell">Loading files...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: SITE DESCRIPTION & SETTINGS ================= -->
+    <section class="admin-tab-content" id="tab-site">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Site Description & Global Configuration</h2>
+          <p class="panel-sub">Change the site title, tagline, hero banner description, security PIN, and storage directory.</p>
+        </div>
+      </div>
+
+      <div class="admin-form-card">
+        <form id="siteSettingsForm" onsubmit="saveSiteSettings(event)">
+          <div class="form-group">
+            <label for="inputSiteTitle">Site Name / Brand:</label>
+            <input type="text" id="inputSiteTitle" class="admin-input" placeholder="e.g. NIRA.TV" required>
+            <span class="form-help">Displayed in navigation bar, headers, and browser title.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="inputSiteTagline">Site Tagline / Subtitle:</label>
+            <input type="text" id="inputSiteTagline" class="admin-input" placeholder="e.g. Netflix & Hotstar Style LAN Video Streaming">
+          </div>
+
+          <div class="form-group">
+            <label for="inputSiteDescription">Hero Banner Description for the Site:</label>
+            <textarea id="inputSiteDescription" class="admin-textarea" rows="4" placeholder="Personal cinematic LAN streaming server with universal format decoding and YouTube-style playback."></textarea>
+            <span class="form-help">This description is shown on the home page hero spotlight banner and footer.</span>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group col-half">
+              <label for="inputAdminPin">Admin Security PIN:</label>
+              <input type="password" id="inputAdminPin" class="admin-input" placeholder="Default: 1234">
+            </div>
+            <div class="form-group col-half">
+              <label for="inputTargetDir">Media Storage Folder Path:</label>
+              <input type="text" id="inputTargetDir" class="admin-input" placeholder="F:\Storage 1\Movies">
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary"><svg class="n-icon"><use href="#n-check"></use></svg> Save Site Settings</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= EDIT MOVIE / EPISODE MODAL ================= -->
+  <div class="modal-backdrop" id="editMediaModal" style="display: none;">
+    <div class="modal-content modal-admin-edit">
+      <button class="modal-close" onclick="closeEditModal()"><svg class="n-icon"><use href="#n-times"></use></svg></button>
+      <h2 class="modal-heading">Edit Video Details</h2>
+
+      <form id="editMediaForm" onsubmit="saveMediaEdit(event)">
+        <input type="hidden" id="editVideoId">
+
+        <div class="form-group">
+          <label for="editTitle">Movie / Episode Title:</label>
+          <input type="text" id="editTitle" class="admin-input" required>
+        </div>
+
+        <div class="form-group">
+          <label for="editDescription">Movie Synopsis / Description:</label>
+          <textarea id="editDescription" class="admin-textarea" rows="3" placeholder="Enter movie synopsis or storyline..."></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group col-third">
+            <label for="editYear">Release Year:</label>
+            <input type="text" id="editYear" class="admin-input" placeholder="2024">
+          </div>
+          <div class="form-group col-third">
+            <label for="editQuality">Quality Badge:</label>
+            <input type="text" id="editQuality" class="admin-input" placeholder="1080p FHD">
+          </div>
+          <div class="form-group col-third">
+            <label for="editAudio">Audio Badge:</label>
+            <input type="text" id="editAudio" class="admin-input" placeholder="5.1 Surround">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="editTags">Tags & Genres (comma separated):</label>
+          <input type="text" id="editTags" class="admin-input" placeholder="Action, Sci-Fi, Tamil Cinemas, 4K UHD">
+        </div>
+
+        <div class="form-group">
+          <label for="editPosterUrl">Custom Poster Image URL (or path):</label>
+          <input type="text" id="editPosterUrl" class="admin-input" placeholder="/api/poster/... or https://...">
+        </div>
+
+        <div class="form-checkbox-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="editIsSpotlight">
+            <span>Feature in Top Spotlight Banner (Hero Carousel)</span>
+          </label>
+        </div>
+
+        <!-- Series / Season Assignment Section -->
+        <div class="series-assign-box">
+          <h4 class="box-subtitle">Seasons & Series Organization:</h4>
+          <div class="form-checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="editIsSeriesCheck" onchange="toggleSeriesFields(this.checked)">
+              <span>This video is part of a TV Show or Franchise Series</span>
+            </label>
+          </div>
+
+          <div class="form-row" id="seriesFieldsRow" style="display:none; margin-top: 10px;">
+            <div class="form-group col-half">
+              <label for="editSeriesTitle">Series / Franchise Title:</label>
+              <input type="text" id="editSeriesTitle" class="admin-input" placeholder="e.g. Loki or Tamil Cinemas">
+            </div>
+            <div class="form-group col-fourth">
+              <label for="editSeasonNum">Season #:</label>
+              <input type="number" id="editSeasonNum" class="admin-input" min="1" value="1">
+            </div>
+            <div class="form-group col-fourth">
+              <label for="editEpisodeNum">Episode #:</label>
+              <input type="number" id="editEpisodeNum" class="admin-input" min="1" value="1">
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer-btns">
+          <button type="submit" class="btn btn-primary"><svg class="n-icon"><use href="#n-check"></use></svg> Save Changes</button>
+          <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MANAGE SERIES SEASONS MODAL ================= -->
+  <div class="modal-backdrop" id="manageSeriesModal" style="display: none;">
+    <div class="modal-content modal-admin-large">
+      <button class="modal-close" onclick="closeManageSeriesModal()"><svg class="n-icon"><use href="#n-times"></use></svg></button>
+      <h2 class="modal-heading" id="manageSeriesHeading">Manage Series & Seasons</h2>
+
+      <div class="manage-series-body">
+        <!-- Series Metadata Edit -->
+        <div class="series-meta-edit-form">
+          <input type="hidden" id="manageSeriesId">
+          <div class="form-row">
+            <div class="form-group col-half">
+              <label>Series Display Title:</label>
+              <input type="text" id="manageSeriesTitle" class="admin-input">
+            </div>
+            <div class="form-group col-half">
+              <label>Series Year:</label>
+              <input type="text" id="manageSeriesYear" class="admin-input">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Series Synopsis / Description:</label>
+            <textarea id="manageSeriesDesc" class="admin-textarea" rows="2" placeholder="Overall series synopsis..."></textarea>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="saveSeriesMeta()">
+            <svg class="n-icon"><use href="#n-check"></use></svg> Save Series Info
+          </button>
+        </div>
+
+        <hr class="admin-divider">
+
+        <!-- Seasons and Episodes List -->
+        <h3 class="seasons-subhead">Seasons & Episodes</h3>
+        <div id="manageSeriesSeasonsContainer">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= UPLOAD MOVIE FILES MODAL ================= -->
+  <div class="modal-backdrop" id="uploadModal" style="display: none;">
+    <div class="modal-content modal-admin-edit">
+      <button class="modal-close" onclick="closeUploadModal()"><svg class="n-icon"><use href="#n-times"></use></svg></button>
+      <h2 class="modal-heading">Upload Movies & Subtitles</h2>
+
+      <div class="upload-modal-body">
+        <div class="form-group">
+          <label>Destination Folder:</label>
+          <input type="text" id="uploadTargetFolder" class="admin-input" placeholder="e.g. Marvel/loki/Season 2 or Tamil Cinemas">
+        </div>
+
+        <!-- Drag & Drop Zone -->
+        <div class="drop-zone" id="uploadDropZone" onclick="document.getElementById('fileUploadInput').click()">
+          <svg class="n-icon drop-icon"><use href="#n-upload"></use></svg>
+          <p class="drop-text">Drag & drop movie files here, or <span class="browse-link">browse files</span></p>
+          <span class="drop-sub">Supports .mp4, .mkv, .avi, .mov, .webm, .srt, .vtt, .jpg, .png</span>
+          <input type="file" id="fileUploadInput" multiple style="display: none;" onchange="handleFileSelect(this.files)">
+        </div>
+
+        <!-- Selected File List & Progress -->
+        <div class="upload-progress-list" id="uploadProgressList"></div>
+
+        <div class="modal-footer-btns">
+          <button type="button" class="btn btn-primary" id="btnStartUpload" onclick="startUploadQueue()" disabled>
+            <svg class="n-icon"><use href="#n-upload"></use></svg> Start Upload
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="closeUploadModal()">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= WEB URL DOWNLOAD MODAL ================= -->
+  <div class="modal-backdrop" id="downloadModal" style="display: none;">
+    <div class="modal-content modal-admin-edit">
+      <button class="modal-close" onclick="closeDownloadModal()"><svg class="n-icon"><use href="#n-times"></use></svg></button>
+      <h2 class="modal-heading">Save Movie from Web URL</h2>
+
+      <form id="urlDownloadForm" onsubmit="startUrlDownload(event)">
+        <div class="form-group">
+          <label for="dlUrl">Direct Video URL:</label>
+          <input type="url" id="dlUrl" class="admin-input" placeholder="https://example.com/movie.mp4" required>
+        </div>
+        <div class="form-group">
+          <label for="dlFilename">Save As Filename:</label>
+          <input type="text" id="dlFilename" class="admin-input" placeholder="e.g. Inception (2010).mp4">
+        </div>
+        <div class="form-group">
+          <label for="dlTargetFolder">Destination Folder:</label>
+          <input type="text" id="dlTargetFolder" class="admin-input" placeholder="e.g. Movies or Tamil Cinemas">
+        </div>
+
+        <div class="modal-footer-btns">
+          <button type="submit" class="btn btn-primary"><svg class="n-icon"><use href="#n-download"></use></svg> Start Download</button>
+          <button type="button" class="btn btn-secondary" onclick="closeDownloadModal()">Cancel</button>
+        </div>
+      </form>
+
+      <div id="activeDownloadsContainer" style="margin-top: 20px;"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <script src="/static/js/admin.js"></script>
+</body>
+</html>

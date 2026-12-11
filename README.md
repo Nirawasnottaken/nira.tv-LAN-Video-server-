@@ -4,28 +4,57 @@ Nira.tv is a self-hosted, cinematic video streaming server and web application b
 
 ---
 
-## 🌟 Features
+## 🌟 New & Core Features
 
-- **Cinematic Netflix / Hotstar Interface**:
-  - Hero Billboard with featured video, backdrop, tags (4K, HD, 5.1 Surround, Year), and synopsis.
-  - Smooth horizontal carousels (Trending, Continue Watching, Categories / Folders, Series).
-  - Netflix-style card hover zoom animations with quick play, watchlist, and info actions.
-- **Custom In-Browser Video Player**:
-  - Fullscreen overlay with auto-hiding controls on mouse idle.
-  - Interactive seekbar with hover timecode preview and buffer indicators.
-  - $\pm$10s skip buttons, volume slider with mute toggle.
-  - Playback speed control (0.5x, 0.75x, 1x, 1.25x, 1.5x, 2x).
-  - Subtitle track toggle (automatic SRT to WebVTT conversion).
-  - Picture-in-Picture (PiP) and Fullscreen modes.
-  - Resume playback tracker (automatically remembers your exact position).
-- **High-Performance LAN Streaming**:
-  - Implements **HTTP 206 Partial Content (Byte-Range requests)** for instant seeking and low latency.
-  - Automatically detects your local Wi-Fi / Ethernet LAN IP.
-- **Folder Configuration (`folder.txt`)**:
-  - Simply paste your media folder path in `folder.txt` (e.g., `D:\Movies` or `C:\Users\...\Videos`).
-  - Automatic title cleaning, season/episode detection (`S01E02`), and folder categorization.
-- **Dynamic Poster Generator**:
-  - Generates stylish SVG movie posters with resolution badges and gradients if no image cover is present.
+### 1. 📺 YouTube-Grade Video Player & Universal Format Support
+- **Universal Format Engine**:
+  - Automatically plays **MKV, MP4, AVI, WebM, MOV, TS, HEVC (H.265 10-bit), AC3, E-AC3 (DD+ 5.1), and DTS** without errors.
+  - Automatic FFmpeg hardware/CPU real-time transcoding fallback when a browser encounters an unsupported bitstream.
+- **YouTube Experience & Gestures**:
+  - **YouTube Ambient Lighting Mode**: Dynamic atmospheric backlight that reflects video colors in real time.
+  - **Theater Mode (`T`)**: Wide-screen cinema view that keeps title and episode lists visible below.
+  - **Miniplayer / Picture-in-Picture (`I`)**: Pop out video while navigating other windows.
+  - **YouTube Double-Click Gestures**:
+    - Double-click left: Rewind 10s with animated curved ripple (`« 10 seconds`).
+    - Double-click right: Forward 10s with animated curved ripple (`10 seconds »`).
+    - Single-click center: Play/Pause with expanding ripple.
+  - **Full YouTube Keyboard Shortcuts**:
+    - `Space` or `K`: Play / Pause
+    - `J` / `L`: Seek -10s / +10s
+    - `←` / `→`: Seek -5s / +5s
+    - `↑` / `↓`: Volume +5% / -5%
+    - `M`: Mute / Unmute
+    - `F`: Fullscreen
+    - `T`: Theater Mode
+    - `I`: Miniplayer / PiP
+    - `C`: Toggle Subtitles / Captions
+    - `<` / `>`: Playback speed (0.25x to 2x)
+    - `0` to `9`: Seek to 0% to 90%
+    - `?`: Show Keyboard Shortcuts Cheat Sheet
+
+### 2. 🟠 Open Source VLC Media Player Integration
+- **1-Click Desktop VLC Launch**: Click "Open in VLC" on this PC to launch native desktop VLC (`C:\Program Files\VideoLAN\VLC\vlc.exe`).
+- **1-Click VLC Playlist Download (`.m3u`)**: Download an `.m3u` playlist that opens instantly in VLC on any phone, tablet, Mac, PC, or Smart TV.
+- **Direct VLC Stream URL**: One-click copy for `VLC -> Media -> Open Network Stream`.
+
+### 3. ⚙️ Admin Dashboard (`/admin`)
+- **Rename Movies & Series**: Easily clean downloaded filenames, edit display titles, and release years.
+- **Make Seasons & Organize Shows**:
+  - Group standalone movies into franchise collections with custom seasons.
+  - Move episodes between seasons (Season 1 ⇄ Season 2).
+  - Re-order and re-number episodes (e.g. S01E01).
+  - Detach episodes back to standalone movies.
+- **Custom Synopses & Site Descriptions**:
+  - Add or edit descriptions for any movie or TV series.
+  - Customize Site Title, Tagline, and Hero Banner announcement.
+  - Pin titles to the featured **Hero Spotlight Carousel**.
+  - Admin Security PIN to protect dashboard settings on your LAN.
+
+### 4. 📁 Media File System & Easy Movie Saver
+- **Drag-and-Drop Movie Uploader**: Upload movies directly through the browser with chunked streaming supporting multi-gigabyte files (1GB - 10GB+), subtitles, and poster images.
+- **Interactive File Explorer**: Create folders, rename, move, and delete files inside your media storage.
+- **Save from Web URL**: Enter a direct video download link and download directly into your storage folder in the background.
+- **Auto-Organizer**: One-click automatic creation of clean `<Movie Title> (<Year>)` folders for loose video files.
 
 ---
 
@@ -34,9 +63,8 @@ Nira.tv is a self-hosted, cinematic video streaming server and web application b
 ### 1. Configure Your Media Folder
 Open [`folder.txt`](folder.txt) and paste the path to your video folder:
 ```text
-D:\Movies
+F:\Storage 1\Movies
 ```
-*(Or keep `./media` to test with the pre-loaded sample videos).*
 
 ### 2. Start the Server
 Run the Windows launcher:
@@ -48,48 +76,10 @@ Or start via terminal:
 python server.py
 ```
 
-### 3. Stream from Any Device on Your Wi-Fi!
-
-- **On This PC**: Open [http://localhost:5000](http://localhost:5000)
-- **On Smart TVs, FireStick, iPhone, Android, or other Laptops**:
-  - Ensure the device is connected to the same Wi-Fi.
-  - Open the browser on your TV or phone and enter the LAN URL displayed in the server terminal:
-    ```
-    http://<YOUR_LAN_IP>:5000
-    ```
-    *(e.g., `http://192.168.1.15:5000`)*
-
----
-
-## ⌨️ Player Keyboard Shortcuts
-
-| Shortcut | Action |
-|---|---|
-| `Space` or `K` | Play / Pause |
-| `F` | Toggle Fullscreen |
-| `M` | Mute / Unmute |
-| `←` / `→` | Skip -10s / +10s |
-| `↑` / `↓` | Increase / Decrease Volume |
-| `C` | Toggle Subtitles |
-| `Esc` | Exit Player / Fullscreen |
-
----
-
-## 📁 Project Structure
-
-```
-nira.tv/
-├── folder.txt            # Your media folder configuration
-├── server.py             # Python streaming server & LAN broadcaster
-├── media_scanner.py      # Folder indexer, title parser, subtitle converter
-├── run_nira.bat          # 1-click Windows launcher
-├── sample_media_gen.py   # Test media generator
-├── requirements.txt      # Python dependencies
-├── static/
-│   ├── css/style.css     # Netflix/Hotstar dark theme styling
-│   └── js/
-│       ├── app.js        # Catalog UI, search, filtering, modals
-│       └── player.js     # Custom Netflix video player engine
-└── templates/
-    └── index.html        # Single-page streaming web app
-```
+### 3. Access from Any Device on Your Wi-Fi!
+- **Streaming Site**: [http://localhost](http://localhost) (or port configured in `port.txt`)
+- **Admin Dashboard**: [http://localhost/admin](http://localhost/admin)
+- **On Phones, TVs & Laptops**: Enter the LAN URL shown in the server banner:
+  ```
+  http://<YOUR_LAN_IP>
+  ```

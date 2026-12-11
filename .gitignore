@@ -1,0 +1,17 @@
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Legacy/local cache directories (caches are stored in Windows %TEMP%\nira_tv)
+.nira_cache/
+*.tmp
+*.part
+
+# Local media storage if placed inside workspace
+media/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,2 +1,2 @@
 # Path to your media folder
-F:\
+F:\Storage 1\Movies

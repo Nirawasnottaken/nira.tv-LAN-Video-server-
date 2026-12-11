@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#141824"/>
+      <stop offset="100%" stop-color="#0b0e14"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e50914" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#b80610" stop-opacity="0.2"/>
+    </linearGradient>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#bg)"/>
+  <circle cx="200" cy="250" r="90" fill="url(#glow)"/>
+  <polygon points="180,210 240,250 180,290" fill="#ffffff"/>
+  <text x="200" y="390" font-family="'Plus Jakarta Sans', sans-serif" font-size="28" font-weight="800" fill="#ffffff" text-anchor="middle" letter-spacing="2">NIRA.TV</text>
+  <text x="200" y="425" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="600" fill="#9ca3af" text-anchor="middle">CINEMATIC LAN STREAMING</text>
+</svg>

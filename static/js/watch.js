@@ -1,15 +1,10 @@
 /**
- * NIRA.TV - DEDICATED WATCH CONTROLLER POWERED BY VIDEO.JS (videojs.org)
- * Features:
- * - Fluid Responsive HTML5 Playback Engine
- * - Custom Video.js Quality Selector (Stream, 4k, 1080p, 720p, 420p)
- * - Probed Audio Streams Selector & Subtitle TextTracks
- * - Custom Skip -10s / +10s Buttons
- * - Native Fullscreen with Screen-Locking
- * - Resume Bookmarking & Keyboard Hotkeys
+ * NIRA.TV - ADVANCED YOUTUBE-STYLE VIDEO PLAYER CONTROLLER
+ * Powered by Mux Player (@mux/mux-player from mux.com)
+ * Universal Format Compatibility, Real-Time Transcoding & Open-Source VLC Integration
  */
 
-class NiraVideoJSController {
+class NiraMuxPlayerController {
   constructor() {
     this.videoData = window.INITIAL_VIDEO || {};
     this.seriesData = window.INITIAL_SERIES || null;
@@ -17,209 +12,188 @@ class NiraVideoJSController {
     this.playlistIndex = this.playlist.findIndex(v => v.id === this.videoData.id);
 
     this.currentQuality = localStorage.getItem('nira_stream_quality') || 'direct';
+    if (this.currentQuality === 'auto') this.currentQuality = 'direct';
     this.selectedAudioTrack = 0;
     this.mediaTracks = null;
+    this.ambientModeEnabled = localStorage.getItem('nira_ambient_mode') !== 'false';
+    this.isTheaterMode = false;
+
+    this.clickTimeout = null;
+    this.lastClickTime = 0;
 
     this.initPlayer();
   }
 
-  initPlayer() {
-    const self = this;
-
-    // Check if videojs is available
-    if (typeof videojs === 'undefined') {
-      console.error('Video.js not loaded!');
+  async initPlayer() {
+    this.player = document.getElementById('niraVideoPlayer');
+    if (!this.player) {
+      console.error('Mux Player element (#niraVideoPlayer) not found!');
       return;
     }
 
-    // Initialize Video.js
-    this.player = videojs('niraVideoPlayer', {
-      fluid: true,
-      playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 2],
-      responsive: true,
-      controlBar: {
-        children: [
-          'playToggle',
-          'volumePanel',
-          'currentTimeDisplay',
-          'timeDivider',
-          'durationDisplay',
-          'progressControl',
-          'customControlSpacer',
-          'playbackRateMenuButton',
-          'subsCapsButton',
-          'fullscreenToggle'
-        ]
+    // Wait for Mux Player web component to be defined if loading asynchronously
+    if (window.customElements && window.customElements.whenDefined) {
+      try {
+        await window.customElements.whenDefined('mux-player');
+      } catch (e) {
+        console.warn('Error waiting for mux-player component:', e);
       }
+    }
+
+    // Set initial stream source with direct zero-CPU streaming
+    const initialSrc = `/api/stream/${this.videoData.id}.mp4`;
+    if (this.player.getAttribute('src') !== initialSrc) {
+      this.player.src = initialSrc;
+    }
+
+    this.setupEventListeners();
+    this.initQuickBar();
+    this.fetchMediaTracks();
+    this.initResumeCheck();
+    this.initSeasonTabs();
+    this.initHotkeys();
+    this.initFullscreenHandling();
+    this.initContinueWatchingSync();
+    this.initYouTubeGestures();
+    this.initAmbientMode();
+    this.initErrorAutoRecovery();
+    this.initVlcDropdown();
+  }
+
+  setupEventListeners() {
+    this.player.addEventListener('play', () => {
+      this.triggerPlayRipple(true);
     });
 
-    this.player.ready(() => {
-      self.setupCustomControls();
-      self.fetchMediaTracks();
-      self.initResumeCheck();
-      self.initSeasonTabs();
-      self.initHotkeys();
-      self.initFullscreenHandling();
-      self.initContinueWatchingSync();
+    this.player.addEventListener('pause', () => {
+      this.triggerPlayRipple(false);
+    });
+
+    this.player.addEventListener('ratechange', () => {
+      const rate = this.player.playbackRate || 1;
+      showToast(`Speed: ${rate}x`);
     });
   }
 
-  setupCustomControls() {
-    const controlBar = this.player.controlBar.el();
-    const spacer = this.player.controlBar.customControlSpacer?.el();
-    const rateBtn = this.player.controlBar.playbackRateMenuButton?.el();
-    const fullscreenToggle = this.player.controlBar.fullscreenToggle?.el();
+  // ================= PLAYER QUICK-BAR (QUALITY, AUDIO, THEATER, PIP, AMBIENT) =================
+  initQuickBar() {
+    const qTrigger = document.getElementById('btnQualityTrigger');
+    const qMenu = document.getElementById('menuQuality');
+    const qLabel = document.getElementById('labelQuality');
 
-    // 1. Add Skip Backward 10s Button
-    const skipBackBtn = document.createElement('button');
-    skipBackBtn.className = 'vjs-control vjs-button vjs-skip-control';
-    skipBackBtn.title = 'Skip Backward 10s (Left Arrow)';
-    skipBackBtn.innerHTML = `
-      <svg class="n-icon"><use href="#n-skip-back"></use></svg>
-    `;
-    skipBackBtn.onclick = () => {
-      this.player.currentTime(Math.max(0, this.player.currentTime() - 10));
-      showToast('⏪ -10s');
-    };
-
-    // 2. Add Skip Forward 10s Button
-    const skipFwdBtn = document.createElement('button');
-    skipFwdBtn.className = 'vjs-control vjs-button vjs-skip-control';
-    skipFwdBtn.title = 'Skip Forward 10s (Right Arrow)';
-    skipFwdBtn.innerHTML = `
-      <svg class="n-icon"><use href="#n-skip-forward"></use></svg>
-    `;
-    skipFwdBtn.onclick = () => {
-      this.player.currentTime(Math.min(this.player.duration(), this.player.currentTime() + 10));
-      showToast('⏩ +10s');
-    };
-
-    // Insert skip buttons next to Play button on the left
-    const playToggleEl = this.player.controlBar.playToggle?.el();
-    if (playToggleEl && playToggleEl.parentNode) {
-      playToggleEl.parentNode.insertBefore(skipBackBtn, playToggleEl.nextSibling);
-      playToggleEl.parentNode.insertBefore(skipFwdBtn, skipBackBtn.nextSibling);
+    if (qLabel) {
+      qLabel.textContent = this.formatQualityLabel(this.currentQuality);
     }
 
-    // 3. Add Quality Selector Component
-    const qualityContainer = document.createElement('div');
-    qualityContainer.className = 'vjs-nira-dropdown';
-    qualityContainer.innerHTML = `
-      <button class="vjs-dropdown-trigger" id="vjsQualityBtn" title="Streaming Quality">
-        <svg class="n-icon" style="width: 14px; height: 14px;"><use href="#n-bolt"></use></svg>
-        <span id="vjsQualityLabel">${this.formatQualityLabel(this.currentQuality)}</span>
-      </button>
-      <div class="vjs-dropdown-content" id="vjsQualityMenu">
-        <div class="vjs-dropdown-item ${this.currentQuality === 'direct' ? 'active' : ''}" data-quality="direct">⚡ Stream (Direct Master)</div>
-        <div class="vjs-dropdown-item ${this.currentQuality === '4k' ? 'active' : ''}" data-quality="4k">🌟 4K (2160p UHD)</div>
-        <div class="vjs-dropdown-item ${this.currentQuality === '1080p' ? 'active' : ''}" data-quality="1080p">💎 1080p FHD</div>
-        <div class="vjs-dropdown-item ${this.currentQuality === '720p' ? 'active' : ''}" data-quality="720p">⚡ 720p HD (Data Saver)</div>
-        <div class="vjs-dropdown-item ${this.currentQuality === '420p' ? 'active' : ''}" data-quality="420p">📉 420p SD (Mobile Saver)</div>
-      </div>
-    `;
-
-    const qualityBtn = qualityContainer.querySelector('#vjsQualityBtn');
-    const qualityMenu = qualityContainer.querySelector('#vjsQualityMenu');
-
-    qualityBtn.onclick = (e) => {
-      e.stopPropagation();
-      this.closeDropdowns();
-      qualityMenu.classList.toggle('show');
-    };
-
-    qualityContainer.querySelectorAll('.vjs-dropdown-item').forEach(item => {
-      item.onclick = (e) => {
+    if (qTrigger && qMenu) {
+      qTrigger.onclick = (e) => {
         e.stopPropagation();
-        const q = item.dataset.quality;
-        this.setQuality(q);
-        qualityMenu.classList.remove('show');
+        this.closeAllDropdowns();
+        qMenu.classList.toggle('show');
       };
-    });
 
-    // 4. Add Audio Tracks Selector Component
-    const audioContainer = document.createElement('div');
-    audioContainer.className = 'vjs-nira-dropdown';
-    audioContainer.innerHTML = `
-      <button class="vjs-dropdown-trigger" id="vjsAudioBtn" title="Audio Tracks in File">
-        <svg class="n-icon" style="width: 14px; height: 14px;"><use href="#n-vol-up"></use></svg>
-        <span id="vjsAudioLabel">Audio</span>
-      </button>
-      <div class="vjs-dropdown-content" id="vjsAudioMenu">
-        <div class="vjs-dropdown-item active" data-track="0">Default Audio</div>
-      </div>
-    `;
+      qMenu.querySelectorAll('.quickbar-item').forEach(item => {
+        item.classList.toggle('active', item.dataset.quality === this.currentQuality);
+        item.onclick = (e) => {
+          e.stopPropagation();
+          const q = item.dataset.quality;
+          this.setQuality(q);
+          qMenu.classList.remove('show');
+        };
+      });
+    }
 
-    const audioBtn = audioContainer.querySelector('#vjsAudioBtn');
-    const audioMenu = audioContainer.querySelector('#vjsAudioMenu');
+    // Audio Trigger & Menu
+    const aTrigger = document.getElementById('btnAudioTrigger');
+    const aMenu = document.getElementById('menuAudio');
+    if (aTrigger && aMenu) {
+      aTrigger.onclick = (e) => {
+        e.stopPropagation();
+        this.closeAllDropdowns();
+        aMenu.classList.toggle('show');
+      };
+    }
+    this.audioMenu = aMenu;
 
-    audioBtn.onclick = (e) => {
-      e.stopPropagation();
-      this.closeDropdowns();
-      audioMenu.classList.toggle('show');
-    };
+    // Ambient Mode Toggle Button
+    const ambientBtn = document.getElementById('btnAmbientToggle');
+    if (ambientBtn) {
+      ambientBtn.classList.toggle('active', this.ambientModeEnabled);
+      ambientBtn.onclick = () => this.toggleAmbientMode();
+    }
 
-    this.audioMenu = audioMenu;
+    // Theater Mode Toggle Button
+    const theaterBtn = document.getElementById('btnTheaterToggle');
+    if (theaterBtn) {
+      theaterBtn.onclick = () => this.toggleTheaterMode();
+    }
 
-    // 5. Add Next Episode Button if playlist has more items
-    let nextBtn = null;
-    if (this.playlistIndex >= 0 && this.playlistIndex < this.playlist.length - 1) {
-      nextBtn = document.createElement('button');
-      nextBtn.className = 'vjs-control vjs-button vjs-skip-control';
-      nextBtn.title = 'Next Episode';
-      nextBtn.innerHTML = `<svg class="n-icon"><use href="#n-next"></use></svg>`;
-      nextBtn.onclick = () => {
+    // Picture-in-Picture Toggle Button
+    const pipBtn = document.getElementById('btnPipToggle');
+    if (pipBtn) {
+      pipBtn.onclick = () => this.togglePiP();
+    }
+
+    // Next Episode Quick Button
+    const nextEpBtn = document.getElementById('btnNextEpQuick');
+    if (nextEpBtn && this.playlistIndex >= 0 && this.playlistIndex < this.playlist.length - 1) {
+      nextEpBtn.onclick = () => {
         const nextEp = this.playlist[this.playlistIndex + 1];
         window.location.href = `/watch/${nextEp.id}`;
       };
     }
 
-    // Insert Right Group items before Rate Button or Fullscreen Toggle
-    const targetRightAnchor = rateBtn || fullscreenToggle;
-    if (targetRightAnchor && targetRightAnchor.parentNode) {
-      if (nextBtn) targetRightAnchor.parentNode.insertBefore(nextBtn, targetRightAnchor);
-      targetRightAnchor.parentNode.insertBefore(qualityContainer, targetRightAnchor);
-      targetRightAnchor.parentNode.insertBefore(audioContainer, targetRightAnchor);
-    } else {
-      if (nextBtn) controlBar.appendChild(nextBtn);
-      controlBar.appendChild(qualityContainer);
-      controlBar.appendChild(audioContainer);
-    }
-
-    // Close dropdowns on outside click
-    document.addEventListener('click', () => this.closeDropdowns());
+    document.addEventListener('click', () => this.closeAllDropdowns());
   }
 
-  closeDropdowns() {
-    document.querySelectorAll('.vjs-dropdown-content').forEach(el => el.classList.remove('show'));
+  closeAllDropdowns() {
+    document.querySelectorAll('.quickbar-menu').forEach(m => m.classList.remove('show'));
+    const vMenu = document.getElementById('vlcHeaderMenu');
+    if (vMenu) vMenu.style.display = 'none';
+  }
+
+  formatQualityLabel(q) {
+    const map = {
+      'direct': '💎 Direct Master',
+      'auto': '💎 Direct Master',
+      '4k': '🌟 4K UHD (HLS)',
+      '1080p': '💎 1080p FHD (HLS)',
+      '720p': '⚡ 720p HD (HLS)',
+      '420p': '📉 420p SD (HLS)'
+    };
+    return map[q] || '💎 Direct Master';
   }
 
   setQuality(quality) {
-    if (this.currentQuality === quality && this.player.src()) return;
     this.currentQuality = quality;
     localStorage.setItem('nira_stream_quality', quality);
 
-    const qLabel = document.getElementById('vjsQualityLabel');
+    const qLabel = document.getElementById('labelQuality');
     if (qLabel) qLabel.textContent = this.formatQualityLabel(quality);
 
-    document.querySelectorAll('#vjsQualityMenu .vjs-dropdown-item').forEach(item => {
+    document.querySelectorAll('#menuQuality .quickbar-item').forEach(item => {
       item.classList.toggle('active', item.dataset.quality === quality);
     });
 
-    const currentPos = this.player.currentTime() || 0;
-    const wasPlaying = !this.player.paused();
+    const currentPos = this.player.currentTime || 0;
+    const wasPlaying = !this.player.paused;
 
-    this.player.src({
-      src: `${this.videoData.stream_url}?quality=${quality}&audio_track=${this.selectedAudioTrack}&start=${Math.floor(currentPos)}`,
-      type: 'video/mp4'
-    });
+    const streamUrl = `/api/stream/${this.videoData.id}.mp4`;
+    this.player.src = streamUrl;
 
-    this.player.currentTime(currentPos);
+    const onLoaded = () => {
+      if (currentPos > 0) {
+        this.player.currentTime = currentPos;
+      }
+      if (wasPlaying) {
+        this.player.play().catch(() => {});
+      }
+      this.player.removeEventListener('loadedmetadata', onLoaded);
+    };
 
-    if (wasPlaying) {
-      this.player.play().catch(() => {});
-    }
+    this.player.addEventListener('loadedmetadata', onLoaded);
 
-    showToast(`⚡ Quality: ${this.formatQualityLabel(quality)}`);
+    showToast(`⚡ Stream Quality: ${this.formatQualityLabel(quality)}`);
   }
 
   async fetchMediaTracks() {
@@ -231,12 +205,12 @@ class NiraVideoJSController {
 
       this.mediaTracks = data;
 
-      // Populate Audio Tracks
+      // Populate Audio Tracks Menu
       if (this.audioMenu && data.audio_tracks && data.audio_tracks.length > 0) {
         this.audioMenu.innerHTML = '';
         data.audio_tracks.forEach((track, idx) => {
           const item = document.createElement('div');
-          item.className = `vjs-dropdown-item ${idx === this.selectedAudioTrack ? 'active' : ''}`;
+          item.className = `quickbar-item ${idx === this.selectedAudioTrack ? 'active' : ''}`;
           item.textContent = track.label;
           item.onclick = (e) => {
             e.stopPropagation();
@@ -245,50 +219,392 @@ class NiraVideoJSController {
           };
           this.audioMenu.appendChild(item);
         });
+
+        const aLabel = document.getElementById('labelAudio');
+        if (aLabel && data.audio_tracks[0]) {
+          aLabel.textContent = `🔊 ${data.audio_tracks[0].label.split('(')[0].trim()}`;
+        }
       }
 
-      // Populate Subtitle Text Tracks into Video.js
+      // Populate Subtitles
       if (data.subtitle_tracks && data.subtitle_tracks.length > 0) {
-        data.subtitle_tracks.forEach(sub => {
-          this.player.addRemoteTextTrack({
-            kind: 'subtitles',
-            src: sub.url,
-            srclang: 'en',
-            label: sub.label,
-            default: false
-          }, false);
+        this.player.querySelectorAll('track').forEach(t => t.remove());
+        data.subtitle_tracks.forEach((sub, idx) => {
+          const track = document.createElement('track');
+          track.kind = 'subtitles';
+          track.src = sub.url;
+          track.srclang = sub.lang || 'en';
+          track.label = sub.label;
+          if (idx === 0) track.default = true;
+          this.player.appendChild(track);
         });
       }
     } catch (e) {
-      console.warn("Failed to fetch tracks:", e);
+      console.warn('Failed to fetch media tracks:', e);
     }
   }
 
   setAudioTrack(index, label) {
     this.selectedAudioTrack = index;
     if (this.audioMenu) {
-      this.audioMenu.querySelectorAll('.vjs-dropdown-item').forEach((item, idx) => {
+      this.audioMenu.querySelectorAll('.quickbar-item').forEach((item, idx) => {
         item.classList.toggle('active', idx === index);
       });
     }
 
-    const currentPos = this.player.currentTime() || 0;
-    const wasPlaying = !this.player.paused();
-
-    this.player.src({
-      src: `${this.videoData.stream_url}?quality=${this.currentQuality}&audio_track=${index}&start=${Math.floor(currentPos)}`,
-      type: 'video/mp4'
-    });
-
-    this.player.currentTime(currentPos);
-
-    if (wasPlaying) {
-      this.player.play().catch(() => {});
+    const aLabel = document.getElementById('labelAudio');
+    if (aLabel) {
+      aLabel.textContent = `🔊 ${label.split('(')[0].trim()}`;
     }
 
-    showToast(`🔊 Audio: ${label}`);
+    const currentPos = this.player.currentTime || 0;
+    const wasPlaying = !this.player.paused;
+
+    const streamUrl = `/api/stream/${this.videoData.id}.mp4`;
+    this.player.src = streamUrl;
+
+    const onLoaded = () => {
+      this.player.currentTime = currentPos;
+      if (wasPlaying) {
+        this.player.play().catch(() => {});
+      }
+      this.player.removeEventListener('loadedmetadata', onLoaded);
+    };
+
+    this.player.addEventListener('loadedmetadata', onLoaded);
+
+    showToast(`🔊 Audio Track: ${label}`);
   }
 
+  // ================= YOUTUBE CLICK & TAP GESTURES =================
+  initYouTubeGestures() {
+    const stage = document.getElementById('playerStage');
+    if (!stage) return;
+
+    stage.addEventListener('click', (e) => {
+      // Ignore clicks on native Mux Player control elements
+      const tag = e.target.tagName.toLowerCase();
+      if (['button', 'input', 'select', 'a'].includes(tag) || e.target.closest('button')) {
+        return;
+      }
+
+      const rect = stage.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const width = rect.width;
+      const now = Date.now();
+
+      if (now - this.lastClickTime < 320) {
+        // DOUBLE CLICK DETECTED!
+        clearTimeout(this.clickTimeout);
+        this.lastClickTime = 0;
+
+        if (clickX < width * 0.38) {
+          // Double click left side: Seek -10s
+          this.seekRelative(-10);
+          this.triggerRipple('left');
+        } else if (clickX > width * 0.62) {
+          // Double click right side: Seek +10s
+          this.seekRelative(10);
+          this.triggerRipple('right');
+        } else {
+          // Double click center: Fullscreen toggle
+          this.toggleFullscreen();
+        }
+      } else {
+        // SINGLE CLICK CANDIDATE
+        this.lastClickTime = now;
+        this.clickTimeout = setTimeout(() => {
+          // Only toggle play/pause if click was on upper 80% to avoid progress bar
+          const clickY = e.clientY - rect.top;
+          if (clickY < rect.height * 0.85) {
+            if (this.player.paused) {
+              this.player.play().catch(() => {});
+            } else {
+              this.player.pause();
+            }
+          }
+        }, 280);
+      }
+    });
+  }
+
+  seekRelative(sec) {
+    const cur = this.player.currentTime || 0;
+    const dur = this.player.duration || 0;
+    const target = Math.max(0, Math.min(dur, cur + sec));
+    this.player.currentTime = target;
+    showToast(sec > 0 ? `⏩ +${sec}s` : `⏪ ${sec}s`);
+  }
+
+  triggerRipple(direction) {
+    const ripple = document.getElementById(direction === 'left' ? 'ytRippleLeft' : 'ytRippleRight');
+    if (!ripple) return;
+    ripple.classList.remove('active');
+    void ripple.offsetWidth;
+    ripple.classList.add('active');
+    setTimeout(() => ripple.classList.remove('active'), 550);
+  }
+
+  triggerPlayRipple(isPlaying) {
+    const ripple = document.getElementById('ytPlayRipple');
+    const icon = document.getElementById('ytPlayRippleIcon');
+    if (!ripple || !icon) return;
+
+    icon.innerHTML = `<use href="#${isPlaying ? 'n-play' : 'n-pause'}"></use>`;
+    ripple.classList.remove('animate');
+    void ripple.offsetWidth;
+    ripple.classList.add('animate');
+    setTimeout(() => ripple.classList.remove('animate'), 500);
+  }
+
+  // ================= YOUTUBE AMBIENT MODE =================
+  initAmbientMode() {
+    const canvas = document.getElementById('ambientCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    canvas.width = 64;
+    canvas.height = 36;
+
+    const renderAmbient = () => {
+      if (this.ambientModeEnabled && !this.player.paused) {
+        // Mux Player exposes the underlying HTMLVideoElement via `player.media`
+        const videoElement = this.player.media || this.player;
+        if (videoElement && videoElement.readyState >= 2) {
+          try {
+            ctx.drawImage(videoElement, 0, 0, 64, 36);
+          } catch (e) {}
+        }
+      }
+      requestAnimationFrame(() => {
+        setTimeout(renderAmbient, 180);
+      });
+    };
+
+    renderAmbient();
+  }
+
+  toggleAmbientMode() {
+    this.ambientModeEnabled = !this.ambientModeEnabled;
+    localStorage.setItem('nira_ambient_mode', this.ambientModeEnabled);
+    const canvas = document.getElementById('ambientCanvas');
+    if (canvas) {
+      canvas.style.opacity = this.ambientModeEnabled ? '0.5' : '0';
+    }
+    const btn = document.getElementById('btnAmbientToggle');
+    if (btn) btn.classList.toggle('active', this.ambientModeEnabled);
+    showToast(this.ambientModeEnabled ? '💡 Ambient Glow ON' : '💡 Ambient Glow OFF');
+  }
+
+  toggleTheaterMode() {
+    this.isTheaterMode = !this.isTheaterMode;
+    const mainEl = document.getElementById('watchMainContent');
+    if (mainEl) {
+      mainEl.classList.toggle('theater-mode', this.isTheaterMode);
+    }
+    const btn = document.getElementById('btnTheaterToggle');
+    if (btn) btn.classList.toggle('active', this.isTheaterMode);
+    showToast(this.isTheaterMode ? '🎬 Theater Mode ON' : 'Standard View');
+  }
+
+  togglePiP() {
+    const videoElement = this.player.media || this.player;
+    if (document.pictureInPictureElement) {
+      document.exitPictureInPicture().catch(() => {});
+    } else if (videoElement && videoElement.requestPictureInPicture) {
+      videoElement.requestPictureInPicture().catch(() => {});
+    } else if (this.player.requestPictureInPicture) {
+      this.player.requestPictureInPicture().catch(() => {});
+    }
+  }
+
+  toggleFullscreen() {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else {
+      if (this.player.requestFullscreen) {
+        this.player.requestFullscreen().catch(() => {});
+      } else {
+        const stage = document.getElementById('playerStage');
+        if (stage && stage.requestFullscreen) {
+          stage.requestFullscreen().catch(() => {});
+        }
+      }
+    }
+  }
+
+  // ================= UNIVERSAL FORMAT ERROR AUTO-RECOVERY =================
+  initErrorAutoRecovery() {
+    this.player.addEventListener('error', (e) => {
+      console.warn('Mux Player playback error detected:', e);
+
+      showToast('⚠️ Playback notice: Try Open in VLC for advanced container/audio codec support.');
+    });
+  }
+
+  // ================= OPEN-SOURCE VLC INTEGRATION =================
+  initVlcDropdown() {
+    const btn = document.getElementById('btnHeaderVlc');
+    const menu = document.getElementById('vlcHeaderMenu');
+    if (btn && menu) {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        this.closeAllDropdowns();
+        menu.style.display = menu.style.display === 'none' ? 'flex' : 'none';
+      };
+    }
+
+    const helpBtn = document.getElementById('btnShortcutsHelp');
+    if (helpBtn) {
+      helpBtn.onclick = () => {
+        document.getElementById('shortcutsModal').style.display = 'flex';
+      };
+    }
+  }
+
+  async launchLocalVlc() {
+    showToast('⚡ Launching Desktop VLC on PC...');
+    try {
+      const res = await fetch(`/api/vlc_launch/${this.videoData.id}`, { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        showToast(data.message);
+      } else {
+        this.downloadVlcPlaylist();
+      }
+    } catch (e) {
+      this.downloadVlcPlaylist();
+    }
+  }
+
+  downloadVlcPlaylist() {
+    window.location.href = `/api/vlc/${this.videoData.id}`;
+    showToast('📥 VLC Playlist (.m3u) downloaded! Open with VLC.');
+  }
+
+  copyStreamLink() {
+    const streamUrl = `${window.location.origin}${this.videoData.stream_url}?mode=direct`;
+    navigator.clipboard.writeText(streamUrl).then(() => {
+      showToast('📋 Copied VLC Stream URL to clipboard!');
+    }).catch(() => {
+      prompt('Copy this URL into VLC (Media -> Open Network Stream):', streamUrl);
+    });
+  }
+
+  // ================= YOUTUBE KEYBOARD HOTKEYS =================
+  initHotkeys() {
+    window.addEventListener('keydown', (e) => {
+      if (['input', 'textarea'].includes(document.activeElement.tagName.toLowerCase())) return;
+
+      const code = e.code;
+      const key = e.key;
+
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+        e.preventDefault();
+      }
+
+      // Space or K: Play / Pause
+      if (code === 'Space' || code === 'KeyK') {
+        if (this.player.paused) {
+          this.player.play().catch(() => {});
+        } else {
+          this.player.pause();
+        }
+      }
+      // J: Jump -10s
+      else if (code === 'KeyJ') {
+        this.seekRelative(-10);
+        this.triggerRipple('left');
+      }
+      // L: Jump +10s
+      else if (code === 'KeyL') {
+        this.seekRelative(10);
+        this.triggerRipple('right');
+      }
+      // Left Arrow: Jump -5s
+      else if (code === 'ArrowLeft') {
+        this.seekRelative(-5);
+      }
+      // Right Arrow: Jump +5s
+      else if (code === 'ArrowRight') {
+        this.seekRelative(5);
+      }
+      // Up Arrow: Volume +5%
+      else if (code === 'ArrowUp') {
+        this.player.volume = Math.min(1, (this.player.volume || 1) + 0.05);
+        showToast(`🔊 Volume ${Math.round(this.player.volume * 100)}%`);
+      }
+      // Down Arrow: Volume -5%
+      else if (code === 'ArrowDown') {
+        this.player.volume = Math.max(0, (this.player.volume || 1) - 0.05);
+        showToast(`🔉 Volume ${Math.round(this.player.volume * 100)}%`);
+      }
+      // M: Mute
+      else if (code === 'KeyM') {
+        this.player.muted = !this.player.muted;
+        showToast(this.player.muted ? '🔇 Muted' : '🔊 Unmuted');
+      }
+      // F: Fullscreen
+      else if (code === 'KeyF') {
+        this.toggleFullscreen();
+      }
+      // T: Theater Mode
+      else if (code === 'KeyT') {
+        this.toggleTheaterMode();
+      }
+      // I: Miniplayer
+      else if (code === 'KeyI') {
+        this.togglePiP();
+      }
+      // C: Toggle Subtitles
+      else if (code === 'KeyC') {
+        const media = this.player.media || this.player;
+        const tracks = media.textTracks || this.player.textTracks;
+        if (tracks && tracks.length > 0) {
+          const currentMode = tracks[0].mode;
+          tracks[0].mode = currentMode === 'showing' ? 'disabled' : 'showing';
+          showToast(tracks[0].mode === 'showing' ? '💬 Subtitles ON' : 'Subtitles OFF');
+        } else {
+          showToast('No subtitles in video');
+        }
+      }
+      // < or >: Playback Speed
+      else if (key === '<' || (e.shiftKey && code === 'Comma')) {
+        const rates = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+        const cur = this.player.playbackRate || 1;
+        const next = rates.reverse().find(r => r < cur) || 0.25;
+        this.player.playbackRate = next;
+      } else if (key === '>' || (e.shiftKey && code === 'Period')) {
+        const rates = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+        const cur = this.player.playbackRate || 1;
+        const next = rates.find(r => r > cur) || 2;
+        this.player.playbackRate = next;
+      }
+      // Numbers 0-9: Seek 0% - 90%
+      else if (code.startsWith('Digit') || code.startsWith('Numpad')) {
+        const num = parseInt(key);
+        if (!isNaN(num) && num >= 0 && num <= 9) {
+          const dur = this.player.duration;
+          if (dur) {
+            this.player.currentTime = (num / 10) * dur;
+            showToast(`Seek to ${num * 10}%`);
+          }
+        }
+      }
+      // ?: Open Shortcuts Dialog
+      else if (key === '?' || (e.shiftKey && code === 'Slash')) {
+        document.getElementById('shortcutsModal').style.display = 'flex';
+      }
+      // Esc
+      else if (code === 'Escape') {
+        closeShortcutsModal();
+        if (!document.fullscreenElement) {
+          window.location.href = '/';
+        }
+      }
+    });
+  }
+
+  // ================= RESUME & BOOKMARKING =================
   initResumeCheck() {
     const resumeToast = document.getElementById('resumeToast');
     const resumeTimeDisplay = document.getElementById('resumeTimeDisplay');
@@ -304,16 +620,16 @@ class NiraVideoJSController {
       if (btnResumeYes) {
         btnResumeYes.onclick = () => {
           if (resumeToast) resumeToast.style.display = 'none';
-          this.player.currentTime(savedTime);
-          this.player.play();
+          this.player.currentTime = savedTime;
+          this.player.play().catch(() => {});
         };
       }
 
       if (btnResumeNo) {
         btnResumeNo.onclick = () => {
           if (resumeToast) resumeToast.style.display = 'none';
-          this.player.currentTime(0);
-          this.player.play();
+          this.player.currentTime = 0;
+          this.player.play().catch(() => {});
         };
       }
 
@@ -321,7 +637,7 @@ class NiraVideoJSController {
         if (resumeToast && resumeToast.style.display === 'flex') {
           resumeToast.style.display = 'none';
         }
-      }, 8000);
+      }, 9000);
     } else {
       if (resumeToast) resumeToast.style.display = 'none';
       this.player.play().catch(e => console.log('Autoplay deferred:', e));
@@ -329,35 +645,38 @@ class NiraVideoJSController {
   }
 
   initFullscreenHandling() {
-    this.player.on('fullscreenchange', () => {
-      const isFs = this.player.isFullscreen();
-      document.body.classList.toggle('vjs-fullscreen-active', isFs);
+    document.addEventListener('fullscreenchange', () => {
+      const isFs = Boolean(document.fullscreenElement);
+      document.body.classList.toggle('mux-fullscreen-active', isFs);
     });
   }
 
   initContinueWatchingSync() {
-    this.player.on('timeupdate', () => {
-      const cur = this.player.currentTime();
+    this.player.addEventListener('timeupdate', () => {
+      const cur = this.player.currentTime || 0;
       if (Math.floor(cur) % 4 === 0) {
         this.saveCurrentPosition();
       }
     });
 
-    this.player.on('ended', () => {
+    this.player.addEventListener('ended', () => {
       this.saveCurrentPosition(true);
       if (this.playlistIndex >= 0 && this.playlistIndex < this.playlist.length - 1) {
         const nextEp = this.playlist[this.playlistIndex + 1];
-        window.location.href = `/watch/${nextEp.id}`;
+        showToast(`Next Episode in 3s: ${nextEp.title}...`);
+        setTimeout(() => {
+          window.location.href = `/watch/${nextEp.id}`;
+        }, 3000);
       }
     });
   }
 
   saveCurrentPosition(completed = false) {
     if (!this.videoData || !this.player) return;
-    const dur = this.player.duration();
+    const dur = this.player.duration;
     if (!dur) return;
 
-    const time = completed ? 0 : this.player.currentTime();
+    const time = completed ? 0 : (this.player.currentTime || 0);
     const pct = completed ? 100 : (time / dur) * 100;
 
     let list = JSON.parse(localStorage.getItem('nira_continue_watching') || '[]');
@@ -384,60 +703,6 @@ class NiraVideoJSController {
     return item ? item.time : null;
   }
 
-  initHotkeys() {
-    window.addEventListener('keydown', (e) => {
-      // Don't intercept if typing in an input
-      if (['input', 'textarea'].includes(document.activeElement.tagName.toLowerCase())) return;
-
-      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
-        e.preventDefault();
-      }
-
-      switch (e.code) {
-        case 'Space':
-        case 'KeyK':
-          if (this.player.paused()) {
-            this.player.play();
-          } else {
-            this.player.pause();
-          }
-          break;
-        case 'KeyF':
-          if (this.player.isFullscreen()) {
-            this.player.exitFullscreen();
-          } else {
-            this.player.requestFullscreen();
-          }
-          break;
-        case 'KeyM':
-          this.player.muted(!this.player.muted());
-          showToast(this.player.muted() ? '🔇 Muted' : '🔊 Unmuted');
-          break;
-        case 'ArrowLeft':
-          this.player.currentTime(Math.max(0, this.player.currentTime() - 10));
-          showToast('⏪ -10s');
-          break;
-        case 'ArrowRight':
-          this.player.currentTime(Math.min(this.player.duration(), this.player.currentTime() + 10));
-          showToast('⏩ +10s');
-          break;
-        case 'ArrowUp':
-          this.player.volume(Math.min(1, this.player.volume() + 0.1));
-          showToast(`🔊 Volume ${Math.round(this.player.volume() * 100)}%`);
-          break;
-        case 'ArrowDown':
-          this.player.volume(Math.max(0, this.player.volume() - 0.1));
-          showToast(`🔉 Volume ${Math.round(this.player.volume() * 100)}%`);
-          break;
-        case 'Escape':
-          if (!this.player.isFullscreen()) {
-            window.location.href = '/';
-          }
-          break;
-      }
-    });
-  }
-
   initSeasonTabs() {
     const tabs = document.querySelectorAll('#watchSeasonTabs .season-tab-btn');
     if (!tabs || tabs.length === 0) return;
@@ -447,87 +712,55 @@ class NiraVideoJSController {
         tabs.forEach(t => t.classList.remove('active'));
         tab.classList.add('active');
 
-        const seasonNum = tab.dataset.season;
-        const seasons = this.seriesData?.seasons || {};
-        const epList = seasons[seasonNum] || this.playlist;
-        this.renderEpisodesList(epList);
+        const seasonNum = String(tab.dataset.season || '1');
+        const allEpCards = document.querySelectorAll('#watchEpisodesGrid .episode-row-card');
+
+        allEpCards.forEach(card => {
+          const cardSeason = String(card.dataset.season || '1');
+          const epLabel = card.querySelector('.ep-num-pill')?.textContent || '';
+          if (cardSeason === seasonNum || epLabel.startsWith(`S${seasonNum.padStart(2, '0')}`) || epLabel.startsWith(`S${seasonNum}`)) {
+            card.style.display = 'flex';
+          } else {
+            card.style.display = 'none';
+          }
+        });
       });
     });
   }
 
-  renderEpisodesList(episodes) {
-    const grid = document.getElementById('watchEpisodesGrid');
-    if (!grid) return;
-    grid.innerHTML = '';
-
-    episodes.forEach((ep, idx) => {
-      const isPlaying = ep.id === this.videoData.id;
-      const card = document.createElement('a');
-      card.href = `/watch/${ep.id}`;
-      card.className = `episode-row-card ${isPlaying ? 'active-playing' : ''}`;
-      card.innerHTML = `
-        <div class="ep-row-left">
-          <div class="ep-num-pill">${ep.episode_label || (idx + 1)}</div>
-          <div class="ep-text-meta">
-            <div class="ep-row-title">${ep.title}</div>
-            <div class="ep-row-sub">${ep.quality || 'HD'} • ${ep.audio || '5.1'} • ${ep.size || ''}</div>
-          </div>
-        </div>
-        <div class="ep-row-right">
-          <span class="ep-action-btn">
-            ${isPlaying ? '<span class="badge-playing">▶ Now Playing</span>' : '<svg class="n-icon"><use href="#n-play"></use></svg> Play'}
-          </span>
-        </div>
-      `;
-      grid.appendChild(card);
-    });
-  }
-
-  formatQualityLabel(q) {
-    const labels = {
-      'direct': 'Stream',
-      '4k': '4K',
-      '1080p': '1080p',
-      '720p': '720p',
-      '420p': '420p'
-    };
-    return labels[q] || 'Stream';
-  }
-
   formatTime(seconds) {
-    if (isNaN(seconds)) return "00:00";
-    const s = Math.floor(seconds);
-    const hrs = Math.floor(s / 3600);
-    const mins = Math.floor((s % 3600) / 60);
-    const secs = s % 60;
-    if (hrs > 0) {
-      return `${hrs}:${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    const s = Math.floor(seconds || 0);
+    const m = Math.floor(s / 60);
+    const h = Math.floor(m / 60);
+    const remM = m % 60;
+    const remS = s % 60;
+    if (h > 0) {
+      return `${h}:${remM.toString().padStart(2, '0')}:${remS.toString().padStart(2, '0')}`;
     }
-    return `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    return `${remM.toString().padStart(2, '0')}:${remS.toString().padStart(2, '0')}`;
   }
 }
 
-// Global Toast
-function showToast(message) {
-  let container = document.getElementById('toastContainer');
-  if (!container) {
-    container = document.createElement('div');
-    container.id = 'toastContainer';
-    container.className = 'toast-container';
-    document.body.appendChild(container);
-  }
+function closeShortcutsModal() {
+  const modal = document.getElementById('shortcutsModal');
+  if (modal) modal.style.display = 'none';
+}
 
-  const toast = document.createElement('div');
-  toast.className = 'toast-msg';
-  toast.textContent = message;
-  container.appendChild(toast);
-
+function showToast(msg) {
+  const container = document.getElementById('toastContainer');
+  if (!container) return;
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  container.appendChild(t);
+  setTimeout(() => t.classList.add('show'), 10);
   setTimeout(() => {
-    toast.classList.add('fade-out');
-    setTimeout(() => toast.remove(), 400);
-  }, 2600);
+    t.classList.remove('show');
+    setTimeout(() => t.remove(), 300);
+  }, 3200);
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  window.niraWatch = new NiraVideoJSController();
+// Instantiate Controller on Load
+window.addEventListener('DOMContentLoaded', () => {
+  window.niraPlayer = new NiraMuxPlayerController();
 });

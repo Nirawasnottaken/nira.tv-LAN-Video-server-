@@ -2,7 +2,9 @@ import os
 import re
 import hashlib
 import time
+import tempfile
 from pathlib import Path
+import metadata_manager
 
 VIDEO_EXTENSIONS = {'.mp4', '.mkv', '.webm', '.mov', '.avi', '.m4v', '.ts', '.flv', '.wmv', '.3gp'}
 SUBTITLE_EXTENSIONS = {'.srt', '.vtt', '.sub', '.ass'}
@@ -190,6 +192,8 @@ def clean_title(filename):
 
     # Clean title text
     clean = name_without_ext
+    # Strip site prefixes like www.1TamilMV.cafe -, www.Tamilrockers.ws -, etc.
+    clean = re.sub(r'^(www\.[a-zA-Z0-9\.\-_]+\s*-\s*|https?://[^\s]+\s*-\s*|[a-zA-Z0-9\.\-_]+\.(?:com|org|net|io|in|me|tv|eu|fi|kids|tax|tips|yt|cafe)\s*-\s*)+', '', clean, flags=re.IGNORECASE)
     # Strip leading release tags like [AE], [S1-01], (1080p), etc.
     clean = re.sub(r'^(\[[^\]]*\]|\([^\)]*\)|\s)+', '', clean)
     # Strip handles / channels like @Animes_E, @Channel
@@ -248,7 +252,8 @@ def srt_to_vtt(srt_content):
             vtt.append(line)
     return '\n'.join(vtt)
 
-CACHE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '.nira_cache', 'thumbnails'))
+NIRA_TEMP_ROOT = os.path.join(os.path.realpath(tempfile.gettempdir()), 'nira_tv')
+CACHE_DIR = os.path.join(NIRA_TEMP_ROOT, 'thumbnails')
 os.makedirs(CACHE_DIR, exist_ok=True)
 
 def extract_video_thumbnail(video_full_path, video_id, timestamp_sec=2.0, target_width=640):
@@ -306,7 +311,7 @@ def find_thumbnail(file_path, video_id, root_dir):
       1. Exact match image: movie.jpg, movie.png, movie.webp
       2. Directory standard covers: poster.jpg, cover.jpg, etc.
       3. Any image in the same directory
-      4. Auto-extracted video frame thumbnail cached in .nira_cache/thumbnails/
+      4. Auto-extracted video frame thumbnail cached in Windows Temp (%TEMP%/nira_tv/thumbnails/)
       5. Parent directory cover
     """
     dir_path = os.path.dirname(file_path)
@@ -507,7 +512,7 @@ class MediaLibrary:
                             'has_subtitles': len(subtitles) > 0,
                             'subtitles': subtitles,
                             'poster_url': f"/api/poster/{video_id}",
-                            'stream_url': f"/api/stream/{video_id}"
+                            'stream_url': f"/api/stream/{video_id}.mp4"
                         }
 
                         all_videos.append(video_item)
@@ -518,6 +523,42 @@ class MediaLibrary:
 
         # Process Series vs Movies:
         # Hierarchy: <Root>/<CategoryTag>/[Series|Movies]/<ShowOrMovieName>/[Season X]/<VideoFile>
+        meta = metadata_manager.load_metadata()
+        items_overrides = meta.get("items", {})
+        series_overrides = meta.get("series", {})
+        custom_series_defs = meta.get("custom_series", [])
+
+        # Apply metadata overrides to all scanned videos
+        for v in all_videos:
+            v['description'] = ""
+            v['is_spotlight'] = False
+            ov = items_overrides.get(v['id'])
+            if ov:
+                if ov.get('title'):
+                    v['title'] = ov['title']
+                if 'description' in ov:
+                    v['description'] = ov['description']
+                if ov.get('year'):
+                    v['year'] = ov['year']
+                if ov.get('tags') and isinstance(ov['tags'], list):
+                    v['tags'] = ov['tags']
+                if ov.get('quality'):
+                    v['quality'] = ov['quality']
+                if ov.get('audio'):
+                    v['audio'] = ov['audio']
+                if ov.get('poster_url'):
+                    v['poster_url'] = ov['poster_url']
+                    v['has_custom_poster'] = True
+                if 'is_spotlight' in ov:
+                    v['is_spotlight'] = bool(ov['is_spotlight'])
+                if 'is_series' in ov and ov['is_series'] is not None:
+                    v['is_series'] = bool(ov['is_series'])
+                    if v['is_series']:
+                        v['series_title'] = ov.get('series_title', v.get('series_title', 'Series'))
+                        v['season'] = int(ov.get('season') or 1)
+                        v['episode'] = int(ov.get('episode') or 1)
+                        v['episode_label'] = f"S{v['season']:02d}E{v['episode']:02d}"
+
         series_dict = {}
         standalone_movies = []
 
@@ -543,9 +584,14 @@ class MediaLibrary:
             for v in vids:
                 fname = v['filename']
                 p_clean = clean_title(fname)
+                ov = items_overrides.get(v['id'])
 
                 # Determine if item is Series or Movie
-                if is_explicit_series:
+                if ov and 'is_series' in ov and ov['is_series'] is not None:
+                    is_series_item = bool(ov['is_series'])
+                    clean_sname = (ov.get('series_title') or v.get('series_title') or p_clean['title']).strip().title()
+                    season_num = int(ov.get('season') or v.get('season') or 1)
+                elif is_explicit_series:
                     # Show folder is the folder right after 'series'
                     if len(parts) > series_folder_idx + 1:
                         show_folder = parts[series_folder_idx + 1]
@@ -601,6 +647,7 @@ class MediaLibrary:
                         series_dict[clean_sname] = {
                             'id': series_id,
                             'title': clean_sname,
+                            'description': '',
                             'type': 'series',
                             'poster_url': f"/api/poster/{v['id']}",
                             'poster_path': series_poster,
@@ -614,7 +661,7 @@ class MediaLibrary:
                     v['is_series'] = True
                     v['series_title'] = clean_sname
                     s_num = season_num or 1
-                    ep_num = p_clean.get('episode') or (len(series_dict[clean_sname]['episodes']) + 1)
+                    ep_num = (ov.get('episode') if ov else None) or p_clean.get('episode') or (len(series_dict[clean_sname]['episodes']) + 1)
                     v['season'] = s_num
                     v['episode'] = ep_num
                     v['episode_label'] = f"S{s_num:02d}E{ep_num:02d}"
@@ -643,37 +690,95 @@ class MediaLibrary:
             if 'TV Series' not in st_set:
                 st_set.insert(0, 'TV Series')
             s_data['tags'] = st_set
+
+            # Apply Series Overrides (description, custom title, poster, tags)
+            s_ov = series_overrides.get(s_data['id']) or series_overrides.get(s_title) or series_overrides.get(s_data['title'])
+            if s_ov:
+                if s_ov.get('title'):
+                    s_data['title'] = s_ov['title']
+                if 'description' in s_ov:
+                    s_data['description'] = s_ov['description']
+                if s_ov.get('tags') and isinstance(s_ov['tags'], list):
+                    s_data['tags'] = s_ov['tags']
+                if s_ov.get('poster_url'):
+                    s_data['poster_url'] = s_ov['poster_url']
+                if s_ov.get('year'):
+                    s_data['year'] = s_ov['year']
+
             final_series.append(s_data)
 
-        # Spotlights (Top 5 featured items for the Spotlight Banner Carousel)
+        # Spotlights (Featured items for Hero Carousel - prioritized by Admin Spotlight toggle)
         spotlights = []
-        for m in standalone_movies[:3]:
-            spotlights.append({
-                'id': m['id'],
-                'type': 'movie',
-                'title': m['title'],
-                'year': m['year'],
-                'quality': m['quality'],
-                'audio': m['audio'],
-                'size': m['size'],
-                'tags': m.get('tags', []),
-                'poster_url': m['poster_url'],
-                'stream_url': m['stream_url'],
-                'video': m
-            })
-        for s in final_series[:3]:
-            spotlights.append({
-                'id': s['id'],
-                'type': 'series',
-                'title': s['title'],
-                'year': s['year'],
-                'quality': s['quality'],
-                'audio': "5.1 Surround",
-                'size': f"{s['total_episodes']} Episodes",
-                'tags': s.get('tags', []),
-                'poster_url': s['poster_url'],
-                'series': s
-            })
+        # First add admin-designated spotlights
+        for m in standalone_movies:
+            if m.get('is_spotlight'):
+                spotlights.append({
+                    'id': m['id'],
+                    'type': 'movie',
+                    'title': m['title'],
+                    'description': m.get('description', ''),
+                    'year': m['year'],
+                    'quality': m['quality'],
+                    'audio': m['audio'],
+                    'size': m['size'],
+                    'tags': m.get('tags', []),
+                    'poster_url': m['poster_url'],
+                    'stream_url': m['stream_url'],
+                    'video': m
+                })
+        for s in final_series:
+            s_ov = series_overrides.get(s['id']) or series_overrides.get(s['title'])
+            if s_ov and s_ov.get('is_spotlight'):
+                spotlights.append({
+                    'id': s['id'],
+                    'type': 'series',
+                    'title': s['title'],
+                    'description': s.get('description', ''),
+                    'year': s['year'],
+                    'quality': s['quality'],
+                    'audio': "5.1 Surround",
+                    'size': f"{s['total_episodes']} Episodes",
+                    'tags': s.get('tags', []),
+                    'poster_url': s['poster_url'],
+                    'series': s
+                })
+
+        # Fill remaining spotlights up to 5
+        for m in standalone_movies:
+            if len(spotlights) >= 5:
+                break
+            if not any(sp['id'] == m['id'] for sp in spotlights):
+                spotlights.append({
+                    'id': m['id'],
+                    'type': 'movie',
+                    'title': m['title'],
+                    'description': m.get('description', ''),
+                    'year': m['year'],
+                    'quality': m['quality'],
+                    'audio': m['audio'],
+                    'size': m['size'],
+                    'tags': m.get('tags', []),
+                    'poster_url': m['poster_url'],
+                    'stream_url': m['stream_url'],
+                    'video': m
+                })
+        for s in final_series:
+            if len(spotlights) >= 5:
+                break
+            if not any(sp['id'] == s['id'] for sp in spotlights):
+                spotlights.append({
+                    'id': s['id'],
+                    'type': 'series',
+                    'title': s['title'],
+                    'description': s.get('description', ''),
+                    'year': s['year'],
+                    'quality': s['quality'],
+                    'audio': "5.1 Surround",
+                    'size': f"{s['total_episodes']} Episodes",
+                    'tags': s.get('tags', []),
+                    'poster_url': s['poster_url'],
+                    'series': s
+                })
 
         # Fallback if both empty
         if not spotlights and all_videos:
@@ -722,6 +827,8 @@ class MediaLibrary:
         return {
             'id': v['id'],
             'title': v['title'],
+            'description': v.get('description', ''),
+            'is_spotlight': v.get('is_spotlight', False),
             'filename': v['filename'],
             'rel_path': v['rel_path'],
             'size': v['size'],
@@ -745,6 +852,70 @@ class MediaLibrary:
         slim_movies = [self._slim_video(v) for v in self.movies]
         slim_all = [self._slim_video(v) for v in self.videos]
 
+        # Showcase items resolution (curated Movies & Series for clean Home page display)
+        raw_showcase = metadata_manager.get_showcase()
+        showcase_resolved = []
+        showcase_movies = []
+        showcase_series = []
+
+        for item in raw_showcase:
+            item_copy = dict(item)
+            item_type = item_copy.get('type', 'movie')
+            slug = item_copy.get('slug') or metadata_manager.slugify(item_copy.get('title', 'media'))
+            item_copy['slug'] = slug
+
+            if item_type == 'movie':
+                v_id = item_copy.get('video_id')
+                v_obj = self.get_video_by_id(v_id) if v_id else None
+                if v_obj:
+                    item_copy['video'] = self._slim_video(v_obj)
+                    if not item_copy.get('poster_url'):
+                        item_copy['poster_url'] = v_obj['poster_url']
+                    item_copy['quality'] = v_obj.get('quality', '1080p')
+                    item_copy['size'] = v_obj.get('size', '')
+                    item_copy['stream_url'] = v_obj['stream_url']
+                else:
+                    item_copy['quality'] = '1080p'
+                    item_copy['size'] = ''
+                    item_copy['stream_url'] = f"/api/stream/{v_id}.mp4" if v_id else ""
+                    if not item_copy.get('poster_url'):
+                        item_copy['poster_url'] = f"/api/poster/{v_id}" if v_id else ""
+                item_copy['watch_url'] = f"/{slug}"
+                showcase_movies.append(item_copy)
+                showcase_resolved.append(item_copy)
+            elif item_type == 'series':
+                seasons = item_copy.get('seasons', {})
+                resolved_seasons = {}
+                resolved_episodes = []
+                for s_num, eps in seasons.items():
+                    resolved_seasons[str(s_num)] = []
+                    for ep in eps:
+                        ep_copy = dict(ep)
+                        ep_vid = ep_copy.get('video_id')
+                        v_obj = self.get_video_by_id(ep_vid) if ep_vid else None
+                        if v_obj:
+                            ep_copy['stream_url'] = v_obj['stream_url']
+                            ep_copy['poster_url'] = v_obj['poster_url']
+                            ep_copy['quality'] = v_obj.get('quality', '1080p')
+                            ep_copy['size'] = v_obj.get('size', '')
+                        else:
+                            ep_copy['stream_url'] = f"/api/stream/{ep_vid}.mp4" if ep_vid else ""
+                            ep_copy['poster_url'] = f"/api/poster/{ep_vid}" if ep_vid else item_copy.get('poster_url', '')
+                            ep_copy['quality'] = '1080p'
+                            ep_copy['size'] = ''
+                        ep_num = ep_copy.get('episode', 1)
+                        ep_copy['watch_url'] = f"/{slug}/{ep_num}"
+                        resolved_seasons[str(s_num)].append(ep_copy)
+                        resolved_episodes.append(ep_copy)
+                item_copy['seasons'] = resolved_seasons
+                item_copy['episodes'] = resolved_episodes
+                item_copy['total_episodes'] = len(resolved_episodes)
+                item_copy['watch_url'] = f"/{slug}/1"
+                if not item_copy.get('poster_url') and resolved_episodes:
+                    item_copy['poster_url'] = resolved_episodes[0].get('poster_url', '')
+                showcase_series.append(item_copy)
+                showcase_resolved.append(item_copy)
+
         slim_series = []
         for s in self.series_list:
             slim_episodes = [self._slim_video(ep) for ep in s.get('episodes', [])]
@@ -752,6 +923,7 @@ class MediaLibrary:
             slim_series.append({
                 'id': s['id'],
                 'title': s['title'],
+                'description': s.get('description', ''),
                 'type': 'series',
                 'year': s['year'],
                 'quality': s['quality'],
@@ -762,36 +934,56 @@ class MediaLibrary:
                 'seasons': slim_seasons,
             })
 
+        # Spotlights prioritize showcase items
         slim_spotlights = []
-        for sp in self.spotlights:
-            entry = {
-                'id': sp['id'],
-                'type': sp['type'],
-                'title': sp['title'],
-                'year': sp['year'],
-                'quality': sp['quality'],
-                'audio': sp.get('audio', ''),
-                'size': sp.get('size', ''),
-                'tags': sp.get('tags', []),
-                'poster_url': sp['poster_url'],
-            }
-            if sp.get('video'):
-                entry['video'] = self._slim_video(sp['video'])
-            if sp.get('series'):
-                s = sp['series']
-                entry['series'] = {
-                    'id': s['id'],
-                    'title': s['title'],
-                    'type': 'series',
-                    'year': s['year'],
-                    'quality': s['quality'],
-                    'tags': s.get('tags', []),
-                    'poster_url': s['poster_url'],
-                    'total_episodes': s['total_episodes'],
-                    'episodes': [self._slim_video(ep) for ep in s.get('episodes', [])],
-                    'seasons': {k: [self._slim_video(ep) for ep in eps] for k, eps in s.get('seasons', {}).items()},
+        if showcase_resolved:
+            for it in showcase_resolved[:5]:
+                slim_spotlights.append({
+                    'id': it['id'],
+                    'type': it['type'],
+                    'title': it['title'],
+                    'description': it.get('description', ''),
+                    'year': it.get('year', '2026'),
+                    'quality': it.get('quality', '1080p FHD'),
+                    'audio': '5.1 Surround',
+                    'size': it.get('size', ''),
+                    'tags': it.get('tags', []),
+                    'poster_url': it.get('poster_url', ''),
+                    'watch_url': it.get('watch_url', f"/{it['slug']}"),
+                    'video': it.get('video')
+                })
+        else:
+            for sp in self.spotlights:
+                entry = {
+                    'id': sp['id'],
+                    'type': sp['type'],
+                    'title': sp['title'],
+                    'description': sp.get('description', ''),
+                    'year': sp['year'],
+                    'quality': sp['quality'],
+                    'audio': sp.get('audio', ''),
+                    'size': sp.get('size', ''),
+                    'tags': sp.get('tags', []),
+                    'poster_url': sp['poster_url'],
                 }
-            slim_spotlights.append(entry)
+                if sp.get('video'):
+                    entry['video'] = self._slim_video(sp['video'])
+                if sp.get('series'):
+                    s = sp['series']
+                    entry['series'] = {
+                        'id': s['id'],
+                        'title': s['title'],
+                        'description': s.get('description', ''),
+                        'type': 'series',
+                        'year': s['year'],
+                        'quality': s['quality'],
+                        'tags': s.get('tags', []),
+                        'poster_url': s['poster_url'],
+                        'total_episodes': s['total_episodes'],
+                        'episodes': [self._slim_video(ep) for ep in s.get('episodes', [])],
+                        'seasons': {k: [self._slim_video(ep) for ep in eps] for k, eps in s.get('seasons', {}).items()},
+                    }
+                slim_spotlights.append(entry)
 
         return {
             'target_dir': self.root_dir,
@@ -799,9 +991,13 @@ class MediaLibrary:
             'movies_count': len(self.movies),
             'series_count': len(self.series_list),
             'last_scanned': self.last_scanned,
+            'showcase': showcase_resolved,
+            'showcase_movies': showcase_movies,
+            'showcase_series': showcase_series,
             'spotlights': slim_spotlights,
             'movies': slim_movies,
             'series': slim_series,
             'all_videos': slim_all,
             'all_tags': self.get_all_tags(),
+            'site_settings': metadata_manager.get_site_settings(),
         }

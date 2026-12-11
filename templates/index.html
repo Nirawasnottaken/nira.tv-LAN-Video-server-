@@ -67,6 +67,7 @@
         <a href="#all" class="nav-item" data-filter="all_videos">All Videos</a>
         <a href="#tags" class="nav-item" data-filter="tags">Categories & Tags</a>
         <a href="#mylist" class="nav-item" data-filter="mylist">My List <span class="list-badge" id="myListCount">0</span></a>
+        <a href="/admin" class="nav-item nav-admin-btn" title="Open Admin Dashboard">⚙️ Admin</a>
       </nav>
     </div>
 
@@ -77,6 +78,17 @@
         <input type="text" id="searchInput" placeholder="Search movies, series, tags, episodes..." autocomplete="off">
         <button class="search-clear" id="searchClearBtn" style="display:none;"><svg class="n-icon"><use href="#n-times"></use></svg></button>
       </div>
+
+      <!-- Create & Upload Action Pills -->
+      <button class="nav-action-pill btn-create-pill" id="navbarCreateBtn" onclick="openCreateModal()" title="Create Movie or Series">
+        <svg class="n-icon" style="color: #fff;"><use href="#n-plus"></use></svg>
+        <span>+ Create</span>
+      </button>
+
+      <button class="nav-action-pill btn-upload-pill" id="navbarUploadBtn" onclick="openUploadModal()" title="Upload Video or Poster">
+        <svg class="n-icon" style="color: var(--cyan-accent);"><use href="#n-arrow-up"></use></svg>
+        <span>Upload</span>
+      </button>
 
       <!-- LAN IP Status -->
       <button class="icon-btn lan-badge-btn" id="lanShareBtn" title="LAN Streaming Status">
@@ -93,6 +105,11 @@
       <button class="icon-btn" id="folderSettingsBtn" title="Media Folder Configuration">
         <svg class="n-icon"><use href="#n-folder"></use></svg>
       </button>
+
+      <!-- Admin Dashboard Shortcut -->
+      <a href="/admin" class="icon-btn" title="Admin Dashboard (Rename, Seasons, File System, Settings)">
+        <svg class="n-icon" style="color: var(--primary-red);"><use href="#n-sliders"></use></svg>
+      </a>
     </div>
   </header>
 
@@ -217,6 +234,9 @@
           <button class="carousel-arrow arrow-left" onclick="scrollCarousel('all_videos', -1)"><svg class="n-icon"><use href="#n-chevron-left"></use></svg></button>
           <div class="carousel-track" id="allVideosTrack"></div>
           <button class="carousel-arrow arrow-right" onclick="scrollCarousel('all_videos', 1)"><svg class="n-icon"><use href="#n-chevron-right"></use></svg></button>
+        </div>
+      </section>
+
       <!-- DEDICATED CATEGORIES & TAGS SECTION -->
       <section class="carousel-section tags-dedicated-section" id="tagsSection">
         <div class="section-header">
@@ -228,6 +248,31 @@
         </div>
       </section>
 
+    </div>
+
+    <!-- CURATED HOME EMPTY STATE (When no movies or series have been published to Home yet) -->
+    <div class="curated-empty-state" id="curatedEmptyState" style="display: none;">
+      <div class="curated-hero-card">
+        <div class="curated-hero-icon">
+          <svg class="n-icon" style="width: 56px; height: 56px; color: var(--primary-red);"><use href="#n-sparkles"></use></svg>
+        </div>
+        <h1 class="curated-hero-title">Your Curated Showcase is Ready</h1>
+        <p class="curated-hero-desc">
+          Your Home Page now features only the movies and series you explicitly publish.<br>
+          Create your first title with custom URLs like <code>localhost/your-movie</code>, or upload new files directly to storage.
+        </p>
+        <div class="curated-hero-actions">
+          <button class="btn btn-primary btn-lg" onclick="openCreateModal()">
+            <svg class="n-icon"><use href="#n-plus"></use></svg> + Create Movie or Series
+          </button>
+          <button class="btn btn-secondary btn-lg" onclick="openUploadModal()">
+            <svg class="n-icon"><use href="#n-arrow-up"></use></svg> ⬆ Upload Video Files
+          </button>
+        </div>
+        <div class="curated-hero-hint">
+          <span>💡 Tip: All <span id="detectedFilesCount">160+</span> indexed files on your disk remain safely stored and can be linked to any movie or series episode.</span>
+        </div>
+      </div>
     </div>
 
     <!-- EMPTY STATE -->
@@ -696,6 +741,483 @@
       <div class="folder-info-box">
         <p><strong>Total Videos:</strong> <span id="settingsTotalVideos">0</span></p>
         <p><strong>Full Path:</strong> <span id="settingsFullPath">./media</span></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SITE FOOTER & COMPLIANCE ================= -->
+  <footer class="site-footer" role="contentinfo">
+    <div class="footer-inner">
+      <div class="footer-brand-col">
+        <a href="#" class="brand-logo footer-logo" aria-label="Nira.tv Home">
+          <span class="logo-red">NIRA</span><span class="logo-dot">.</span><span class="logo-tv">TV</span>
+        </a>
+        <p class="footer-tagline" id="footerTagline">Personal LAN Cinema & Video Streaming Platform</p>
+        <p class="footer-desc" id="footerDesc">Stream movies and series to any screen on your Wi-Fi with hardware acceleration and YouTube-style playback.</p>
+        <div class="footer-badges">
+          <span class="compliance-badge"><svg class="n-icon" aria-hidden="true"><use href="#n-check"></use></svg> 100% Free & Open Source</span>
+          <span class="compliance-badge"><svg class="n-icon" aria-hidden="true"><use href="#n-check"></use></svg> Zero Tracking SDKs</span>
+          <span class="compliance-badge"><svg class="n-icon" aria-hidden="true"><use href="#n-check"></use></svg> 100% Local Processing</span>
+        </div>
+      </div>
+
+      <div class="footer-links-col">
+        <h4>Navigation</h4>
+        <a href="#home">Home</a>
+        <a href="#movies">Movies</a>
+        <a href="#series">TV Series</a>
+        <a href="/admin">Admin Dashboard</a>
+        <a href="javascript:void(0)" onclick="openCreateModal()">+ Quick Add Title</a>
+      </div>
+
+      <div class="footer-links-col">
+        <h4>Compliance & Legal</h4>
+        <a href="javascript:void(0)" onclick="openPrivacyModal()">Privacy Policy</a>
+        <a href="javascript:void(0)" onclick="openTermsModal()">Terms of Service</a>
+        <a href="javascript:void(0)" onclick="openRefundModal()">Refund & Free Software Policy</a>
+        <a href="javascript:void(0)" onclick="openCookieModal()">Cookie & Storage Policy</a>
+        <a href="javascript:void(0)" onclick="openShortcutsModal()">Keyboard Shortcuts (?)</a>
+        <a href="javascript:void(0)" onclick="openDataDeletionModal()" style="color: #ef4444;">🗑️ Clear Local Data</a>
+      </div>
+
+      <div class="footer-links-col">
+        <h4>Server & Business Info</h4>
+        <p class="footer-meta-item"><strong>Platform:</strong> Nira.tv Media Engine</p>
+        <p class="footer-meta-item"><strong>Host:</strong> Local Area Network (LAN)</p>
+        <p class="footer-meta-item"><strong>Version:</strong> v2.4.0 (2026 Production)</p>
+        <p class="footer-meta-item"><strong>License:</strong> MIT Permissive License</p>
+        <p class="footer-meta-item"><strong>Pricing:</strong> $0 / Free (No Hidden Fees)</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 NIRA.TV • Self-Hosted Open-Source LAN Streaming • Zero Ads • No Unnecessary Telemetry</span>
+    </div>
+  </footer>
+
+  <!-- ================= PRIVACY POLICY MODAL ================= -->
+  <div class="modal-backdrop" id="privacyModal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="privacyModalTitle">
+    <div class="modal-content modal-legal">
+      <button class="modal-close" onclick="closePrivacyModal()" aria-label="Close Privacy Policy"><svg class="n-icon" aria-hidden="true"><use href="#n-times"></use></svg></button>
+      <h2 class="modal-title" id="privacyModalTitle">🔒 Privacy Policy & Data Protection</h2>
+      <div class="legal-content-body">
+        <p class="legal-date">Last Updated: November 2026 • Nira.tv v2.4.0</p>
+        <h4>1. 100% Local-Only Architecture</h4>
+        <p>Nira.tv is designed and engineered exclusively for personal local area network (LAN) media streaming. All video scanning, indexing, metadata caching, and streaming occur directly on your local computer or server host. <strong>Zero media files, filenames, or user viewing habits are transmitted to external servers or cloud providers.</strong></p>
+
+        <h4>2. No Unnecessary Data & Zero Telemetry</h4>
+        <p>We do not collect names, email addresses, phone numbers, IP telemetry, device identifiers, or credit card details. Nira.tv maintains zero telemetry pipelines and zero remote analytics.</p>
+
+        <h4>3. Zero Third-Party Tracking SDKs</h4>
+        <p>This software is completely free of third-party tracking scripts, advertising trackers, analytics SDKs (e.g., Google Analytics, Facebook Pixel, Mixpanel, Segment), and fingerprinting routines. All JavaScript and CSS dependencies are served locally from your machine.</p>
+
+        <h4>4. Local Storage Transparency</h4>
+        <p>Your browser's <code>localStorage</code> is used strictly for functional client-side features: video playback resume bookmarks, audio volume level, theme preference, and dismissed alert states. You have the right to purge all stored local data at any time.</p>
+
+        <h4>5. Children's Privacy (COPPA & GDPR-K Compliance)</h4>
+        <p>Nira.tv does not knowingly solicit, collect, or store personal information from children under the age of 13 (or 16 in the EU). As a personal home entertainment system, content classification and parental oversight are maintained entirely by the server owner.</p>
+
+        <h4>6. Your Right to be Forgotten (Data Deletion)</h4>
+        <p>You can instantly delete all local data, cached bookmarks, and preferences by clicking the button below or using your browser's "Clear Site Data" feature.</p>
+
+        <div class="legal-action-box">
+          <button class="btn btn-danger btn-sm" onclick="purgeAllLocalData()">
+            🗑️ Clear All My Local Data Now
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TERMS OF SERVICE MODAL ================= -->
+  <div class="modal-backdrop" id="termsModal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="termsModalTitle">
+    <div class="modal-content modal-legal">
+      <button class="modal-close" onclick="closeTermsModal()" aria-label="Close Terms of Service"><svg class="n-icon" aria-hidden="true"><use href="#n-times"></use></svg></button>
+      <h2 class="modal-title" id="termsModalTitle">📄 Terms of Service</h2>
+      <div class="legal-content-body">
+        <p class="legal-date">Last Updated: November 2026 • Nira.tv v2.4.0</p>
+        <h4>1. Personal & Non-Commercial LAN Use</h4>
+        <p>Nira.tv is provided solely for personal, private home, and Local Area Network (LAN) multimedia streaming. It is not intended for commercial broadcasting or public redistribution of copyrighted materials.</p>
+
+        <h4>2. User Content & Legal Responsibility</h4>
+        <p>You are solely responsible for the media files stored in your local directories and streamed across your network. You warrant that your possession and private streaming of such files comply with applicable local copyright laws, fair-use provisions, and intellectual property regulations.</p>
+
+        <h4>3. Open Source & Permissive Licensing</h4>
+        <p>Nira.tv is distributed as open-source software under permissive terms. It bundles and utilizes open-source components including Python Flask, Mux Player (@mux/mux-player), and FFmpeg. All intellectual property remains with their respective upstream copyright holders.</p>
+
+        <h4>4. Disclaimer of Warranties & Limitation of Liability</h4>
+        <p>Nira.tv is provided "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= REFUND & FREE SOFTWARE POLICY MODAL ================= -->
+  <div class="modal-backdrop" id="refundModal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="refundModalTitle">
+    <div class="modal-content modal-legal">
+      <button class="modal-close" onclick="closeRefundModal()" aria-label="Close Refund Policy"><svg class="n-icon" aria-hidden="true"><use href="#n-times"></use></svg></button>
+      <h2 class="modal-title" id="refundModalTitle">💰 Refund & Free Software Policy</h2>
+      <div class="legal-content-body">
+        <p class="legal-date">Last Updated: November 2026 • Nira.tv v2.4.0</p>
+        <h4>1. 100% Free & Open Source ($0.00)</h4>
+        <p>Nira.tv is <strong>100% Free and Open Source Software (FOSS)</strong>. There are no paid tiers, no "pro" subscription locks, no monthly fees, and no in-app purchases whatsoever.</p>
+
+        <h4>2. No Billing or Payment Information Collected</h4>
+        <p>Because Nira.tv does not process credit cards, bank accounts, or digital payments, no financial transactions occur. As such, no billing disputes or financial refunds apply.</p>
+
+        <h4>3. Zero Hidden Fees & Zero Dark Patterns</h4>
+        <p>We believe in honest, transparent software. You will never encounter recurring charges, hidden surcharges, paid paywalls, or forced renewal traps on Nira.tv.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= COOKIE & LOCAL STORAGE POLICY MODAL ================= -->
+  <div class="modal-backdrop" id="cookieModal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="cookieModalTitle">
+    <div class="modal-content modal-legal">
+      <button class="modal-close" onclick="closeCookieModal()" aria-label="Close Cookie Policy"><svg class="n-icon" aria-hidden="true"><use href="#n-times"></use></svg></button>
+      <h2 class="modal-title" id="cookieModalTitle">🍪 Cookie & Storage Policy</h2>
+      <div class="legal-content-body">
+        <p class="legal-date">Last Updated: November 2026 • Nira.tv v2.4.0</p>
+        <h4>1. Zero Tracking Cookies</h4>
+        <p>Nira.tv does not use tracking cookies, cross-site cookies, or marketing pixels. We do not partner with ad networks or behavioral analytics firms.</p>
+
+        <h4>2. Functional Local Storage Items</h4>
+        <p>To provide a smooth video player and browsing experience, we store the following strictly functional values directly in your browser's local memory (<code>localStorage</code>):</p>
+        <table class="legal-storage-table">
+          <thead>
+            <tr>
+              <th>Storage Key</th>
+              <th>Purpose</th>
+              <th>Expiry</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>nira_cookie_accepted</code></td>
+              <td>Stores your acknowledgment of this notice so you aren't re-prompted.</td>
+              <td>Persistent</td>
+            </tr>
+            <tr>
+              <td><code>nira_volume</code></td>
+              <td>Remembers your preferred player volume setting.</td>
+              <td>Persistent</td>
+            </tr>
+            <tr>
+              <td><code>nira_bookmark_*</code></td>
+              <td>Remembers your last watched timestamp so you can resume videos.</td>
+              <td>Persistent</td>
+            </tr>
+            <tr>
+              <td><code>nira_theme</code></td>
+              <td>Stores your preferred dark or cinema UI theme.</td>
+              <td>Persistent</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h4>3. Managing Your Storage</h4>
+        <p>You can reset all local storage values at any time via your browser settings or by clicking "Clear All Local Data" below.</p>
+
+        <div class="legal-action-box">
+          <button class="btn btn-danger btn-sm" onclick="purgeAllLocalData()">
+            🗑️ Clear All Stored Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= KEYBOARD SHORTCUTS & ACCESSIBILITY MODAL ================= -->
+  <div class="modal-backdrop" id="shortcutsModal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="shortcutsModalTitle">
+    <div class="modal-content modal-small">
+      <button class="modal-close" onclick="closeShortcutsModal()" aria-label="Close Shortcuts"><svg class="n-icon" aria-hidden="true"><use href="#n-times"></use></svg></button>
+      <h2 class="modal-title" id="shortcutsModalTitle">⌨️ Keyboard Shortcuts & Navigation</h2>
+      <div class="legal-content-body">
+        <table class="shortcuts-table">
+          <tbody>
+            <tr><td><kbd>Space</kbd> / <kbd>K</kbd></td><td>Play / Pause playback</td></tr>
+            <tr><td><kbd>J</kbd> / <kbd>←</kbd></td><td>Seek backward 10 seconds</td></tr>
+            <tr><td><kbd>L</kbd> / <kbd>→</kbd></td><td>Seek forward 10 seconds</td></tr>
+            <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Increase / Decrease volume (5%)</td></tr>
+            <tr><td><kbd>M</kbd></td><td>Mute / Unmute audio</td></tr>
+            <tr><td><kbd>F</kbd></td><td>Toggle Fullscreen mode</td></tr>
+            <tr><td><kbd>T</kbd></td><td>Toggle Theater / Cinema view</td></tr>
+            <tr><td><kbd>Esc</kbd></td><td>Close any active dialog or exit fullscreen</td></tr>
+            <tr><td><kbd>Tab</kbd></td><td>Navigate interactive elements with focus ring</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= DATA DELETION CONFIRMATION MODAL ================= -->
+  <div class="modal-backdrop" id="dataDeletionModal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="dataDeletionTitle">
+    <div class="modal-content modal-small">
+      <button class="modal-close" onclick="closeDataDeletionModal()" aria-label="Close Data Deletion Dialog"><svg class="n-icon" aria-hidden="true"><use href="#n-times"></use></svg></button>
+      <h2 class="modal-title" id="dataDeletionTitle">🗑️ Data Deletion & Privacy Reset</h2>
+      <div class="legal-content-body">
+        <p>This action will immediately purge all local data stored on your browser for Nira.tv:</p>
+        <ul style="margin: 10px 0 16px 20px; line-height: 1.6; color: #d1d5db;">
+          <li>All saved video playback timestamps & resume points</li>
+          <li>Audio volume preferences</li>
+          <li>Consent acknowledgments</li>
+        </ul>
+        <p style="color: #9ca3af; font-size: 0.85rem;">Note: This does NOT delete your video files from disk; it only clears your browser's local tracking state.</p>
+        <div style="display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end;">
+          <button class="btn btn-secondary" onclick="closeDataDeletionModal()">Cancel</button>
+          <button class="btn btn-danger" onclick="confirmPurgeAllData()">Purge Everything</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= COOKIE NOTICE BANNER ================= -->
+  <div class="cookie-banner" id="cookieBanner" style="display: none;" role="region" aria-label="Cookie and Local Storage Notice">
+    <div class="cookie-text">
+      🍪 <strong>Local Storage Notice:</strong> Nira.tv uses your browser's <code>localStorage</code> strictly for playback resume timestamps and volume settings. We never use advertising cookies or third-party tracking.
+    </div>
+    <div class="cookie-actions">
+      <button class="btn btn-primary btn-sm" onclick="acceptCookies()" aria-label="Accept Local Storage">Got It</button>
+      <button class="btn btn-secondary btn-sm" onclick="openCookieModal()" aria-label="Learn more about storage policy">Storage Details</button>
+    </div>
+  </div>
+
+  <!-- ================= CREATE MOVIE / SERIES MODAL ================= -->
+  <div class="modal-backdrop" id="createModal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="createModalHeading">
+    <div class="modal-content modal-creator">
+      <button class="modal-close" onclick="closeCreateModal()" aria-label="Close Creation Modal"><svg class="n-icon" aria-hidden="true"><use href="#n-times"></use></svg></button>
+      
+      <div class="creator-header">
+        <h2 class="creator-title" id="createModalHeading">✨ Add & Publish Content</h2>
+        <p class="creator-subtext">Publish a movie or TV series to show on your Home Page with custom URLs like <code>localhost/your-slug</code>.</p>
+      </div>
+
+      <!-- Type Switcher Tabs -->
+      <div class="creator-type-switcher" role="tablist">
+        <button type="button" class="type-tab-btn active" id="tabTypeQuick" onclick="switchCreateType('quick')" role="tab" aria-selected="true">
+          <svg class="n-icon" aria-hidden="true"><use href="#n-bolt"></use></svg> ⚡ 1-Click Quick Add
+        </button>
+        <button type="button" class="type-tab-btn" id="tabTypeMovie" onclick="switchCreateType('movie')" role="tab" aria-selected="false">
+          <svg class="n-icon" aria-hidden="true"><use href="#n-film"></use></svg> Feature Movie
+        </button>
+        <button type="button" class="type-tab-btn" id="tabTypeSeries" onclick="switchCreateType('series')" role="tab" aria-selected="false">
+          <svg class="n-icon" aria-hidden="true"><use href="#n-tv"></use></svg> TV Series / Show
+        </button>
+      </div>
+
+      <!-- SECTION 1: 1-CLICK QUICK ADD PANEL (DEFAULT) -->
+      <div class="quick-add-panel" id="createQuickSection">
+        <div class="quick-add-toolbar">
+          <div class="quick-search-wrapper">
+            <svg class="n-icon quick-search-icon" aria-hidden="true"><use href="#n-search"></use></svg>
+            <input type="text" id="quickCandidateSearch" class="form-control" placeholder="Search detected titles (e.g. Wednesday, Loki, Money Heist)..." oninput="filterQuickCandidates(this.value)">
+          </div>
+          <button type="button" class="btn btn-primary btn-import-all" onclick="quickImportAll()">
+            <svg class="n-icon" aria-hidden="true"><use href="#n-check"></use></svg> ⚡ Publish All Detected Titles
+          </button>
+        </div>
+        <div class="quick-candidates-stats" id="quickCandidatesStats">
+          Scanning detected media files...
+        </div>
+        <div class="quick-candidates-grid" id="quickCandidatesGrid">
+          <!-- Dynamically populated cards with 1-click import buttons -->
+        </div>
+      </div>
+
+      <!-- SECTION 2 & 3: DETAILED FORM (MOVIE OR CUSTOM SERIES) -->
+      <form id="createContentForm" onsubmit="handleCreateSubmit(event)" style="display: none;">
+        <input type="hidden" id="createItemId" value="">
+        <input type="hidden" id="createItemType" value="movie">
+
+        <div class="creator-form-grid">
+          <!-- Left Column: Primary Metadata -->
+          <div class="creator-form-col">
+            <div class="form-group">
+              <label for="createTitle">Title <span class="required-star">*</span></label>
+              <input type="text" id="createTitle" class="form-control" placeholder="e.g. Jailer 2 or The Fragrant Flower" required oninput="handleTitleInput(this.value)">
+            </div>
+
+            <div class="form-group">
+              <label for="createSlug">Custom URL Slug <span class="required-star">*</span></label>
+              <div class="slug-input-wrapper">
+                <span class="slug-prefix">localhost/</span>
+                <input type="text" id="createSlug" class="form-control slug-input" placeholder="jailer-2" required oninput="handleSlugInput(this.value)">
+              </div>
+              <span class="form-hint" id="slugPreviewHint">Live URL: http://localhost/<span id="slugPreviewText">jailer-2</span></span>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="createYear">Release Year</label>
+                <input type="text" id="createYear" class="form-control" placeholder="2026">
+              </div>
+              <div class="form-group">
+                <label for="createTags">Genres / Tags</label>
+                <input type="text" id="createTags" class="form-control" placeholder="Action, Anime, 4K">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="createDesc">Synopsis / Description</label>
+              <textarea id="createDesc" class="form-control" rows="3" placeholder="Enter description or storyline..."></textarea>
+            </div>
+          </div>
+
+          <!-- Right Column: Poster Selection & Preview -->
+          <div class="creator-form-col">
+            <label>Cover Poster</label>
+            <div class="poster-preview-box" id="posterPreviewBox">
+              <img id="createPosterPreview" src="/static/img/default_poster.svg" alt="Poster Preview" onerror="this.onerror=null; this.src='/static/img/default_poster.svg'">
+              <div class="poster-preview-overlay">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('posterFileInput').click()">
+                  <svg class="n-icon" aria-hidden="true"><use href="#n-arrow-up"></use></svg> Upload Image
+                </button>
+              </div>
+            </div>
+            <input type="file" id="posterFileInput" accept="image/*" style="display: none;" onchange="handlePosterFileSelect(event)">
+            
+            <div class="form-group" style="margin-top: 10px;">
+              <input type="text" id="createPosterUrl" class="form-control" placeholder="Or paste poster image URL..." oninput="handlePosterUrlInput(this.value)">
+            </div>
+          </div>
+        </div>
+
+        <!-- MOVIE SECTION: Single Video Selection -->
+        <div class="movie-builder-section" id="createMovieSection">
+          <div class="section-divider"><span>Link Video File from Storage</span></div>
+          <div class="form-group">
+            <label for="createVideoSelect">Select Storage Video <span class="required-star">*</span></label>
+            <div class="searchable-video-picker">
+              <input type="text" id="videoSearchInput" class="form-control" placeholder="🔍 Filter files (e.g. Jailer, anime, mp4)..." oninput="filterAvailableVideos(this.value)">
+              <select id="createVideoSelect" class="form-control video-select-box" size="5" onchange="handleMovieVideoSelect(this.value)">
+                <!-- Dynamically populated -->
+              </select>
+            </div>
+            <span class="form-hint" id="selectedVideoPathHint">Select a file from your scanned media storage.</span>
+          </div>
+        </div>
+
+        <!-- SERIES SECTION: Season & Episode Builder -->
+        <div class="series-builder-section" id="createSeriesSection" style="display: none;">
+          <!-- 1-Click Folder Auto-Detect -->
+          <div class="folder-autodetect-row">
+            <div class="form-group">
+              <label for="seriesFolderSelect">📂 1-Click Auto-Detect from Folder</label>
+              <select id="seriesFolderSelect" class="form-control" onchange="handleSeriesFolderSelect(this.value)">
+                <option value="">-- Choose series folder to auto-populate all seasons & episodes --</option>
+              </select>
+              <span class="form-hint">Selecting a folder extracts all seasons and episodes with filenames in 1 second.</span>
+            </div>
+          </div>
+
+          <div class="section-divider">
+            <span>Seasons & Episodes Builder</span>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="addSeasonToBuilder()">
+              <svg class="n-icon" aria-hidden="true"><use href="#n-plus"></use></svg> Add Season
+            </button>
+          </div>
+
+          <div class="seasons-builder-list" id="seasonsBuilderList">
+            <!-- Dynamically populated seasons -->
+          </div>
+        </div>
+
+        <!-- Form Consent Checkbox (Item 6) -->
+        <div class="form-group form-consent-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="createConsentCheck" required checked>
+            <span>I confirm this title and its media files are stored locally for personal and private home network streaming.</span>
+          </label>
+        </div>
+
+        <!-- Creator Actions -->
+        <div class="creator-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeCreateModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-save-showcase" id="btnSaveShowcase">
+            <svg class="n-icon" aria-hidden="true"><use href="#n-check"></use></svg> Publish to Home Page
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= UPLOAD MEDIA MODAL ================= -->
+  <div class="modal-backdrop" id="uploadModal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle">
+    <div class="modal-content modal-uploader">
+      <button class="modal-close" onclick="closeUploadModal()" aria-label="Close Uploader"><svg class="n-icon" aria-hidden="true"><use href="#n-times"></use></svg></button>
+
+      <div class="uploader-header">
+        <div class="uploader-icon">
+          <svg class="n-icon" style="width: 32px; height: 32px; color: var(--cyan-accent);" aria-hidden="true"><use href="#n-arrow-up"></use></svg>
+        </div>
+        <div>
+          <h2 class="creator-title" id="uploadModalTitle">Upload Video or Poster</h2>
+          <p class="creator-subtext">Multi-GB chunked streaming upload directly into your local server storage.</p>
+        </div>
+      </div>
+
+      <!-- Upload Drop Zone -->
+      <div class="upload-dropzone" id="uploadDropzone" onclick="document.getElementById('uploadFileInput').click()" tabindex="0" role="button" aria-label="Upload Drop Zone">
+        <svg class="n-icon dropzone-icon" aria-hidden="true"><use href="#n-film"></use></svg>
+        <h3 id="dropzoneHeading">Drag & drop video or image file here</h3>
+        <p id="dropzoneSubtext">Supports .mp4, .mkv, .webm, .avi, .mov, .jpg, .png (Unlimited size)</p>
+        <button type="button" class="btn btn-secondary btn-sm" style="pointer-events: none;">Browse Computer</button>
+        <input type="file" id="uploadFileInput" style="display: none;" onchange="handleUploadFileSelect(event)">
+      </div>
+
+      <!-- Target Folder Selection -->
+      <div class="form-group" style="margin-top: 16px;">
+        <label for="uploadTargetSubfolder">Destination Folder in Storage</label>
+        <select id="uploadTargetSubfolder" class="form-control">
+          <option value="">📁 Root Media Folder</option>
+          <option value="Movies">🎬 Movies</option>
+          <option value="Series">📺 Series</option>
+        </select>
+      </div>
+
+      <!-- Consent Checkbox for Upload (Item 6) -->
+      <div class="form-group form-consent-group" style="margin-top: 12px;">
+        <label class="checkbox-label">
+          <input type="checkbox" id="uploadConsentCheck" checked onchange="toggleUploadButtonState()">
+          <span>I confirm this uploaded file is for personal LAN streaming on my private server.</span>
+        </label>
+      </div>
+
+      <!-- Upload Progress Container -->
+      <div class="upload-progress-box" id="uploadProgressBox" style="display: none;">
+        <div class="progress-info-row">
+          <span class="uploading-file-name" id="uploadingFileName">movie.mkv</span>
+          <span class="uploading-pct" id="uploadingPct">0%</span>
+        </div>
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="uploadProgressBarFill" style="width: 0%;"></div>
+        </div>
+        <div class="progress-stats-row">
+          <span id="uploadBytesText">0 MB / 0 MB</span>
+          <span id="uploadSpeedText">0 MB/s</span>
+        </div>
+      </div>
+
+      <!-- Upload Complete Card -->
+      <div class="upload-complete-card" id="uploadCompleteCard" style="display: none;">
+        <div class="complete-badge">
+          <svg class="n-icon" style="color: #10b981; width: 28px; height: 28px;" aria-hidden="true"><use href="#n-check"></use></svg>
+          <div>
+            <h4>Upload Complete!</h4>
+            <span id="uploadedFileDest" class="file-dest-text">Saved to storage</span>
+          </div>
+        </div>
+        <div class="complete-actions">
+          <button type="button" class="btn btn-primary" id="btnCreateFromUpload" onclick="createFromUploadedVideo()">
+            🎬 Create Movie/Series From This File
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="resetUploadForm()">Upload Another File</button>
+        </div>
+      </div>
+
+      <div class="uploader-footer" id="uploaderFooter">
+        <button type="button" class="btn btn-secondary" onclick="closeUploadModal()">Close</button>
+        <button type="button" class="btn btn-primary" id="btnStartUpload" onclick="startChunkedUpload()" disabled>
+          Start Upload
+        </button>
       </div>
     </div>
   </div>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>{{ video.title }} - Nira.tv Player</title>
+  <title>{{ video.title }} - Nira.tv Mux Player</title>
 
   <!-- Fonts & FontAwesome -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,11 +11,16 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Bebas+Neue&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
-  <!-- Video.js Official Framework CSS -->
-  <link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet">
-
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/watch.css">
+
+  <!-- Mux Player Official Web Component from mux.com -->
+  <script src="https://cdn.jsdelivr.net/npm/@mux/mux-player"></script>
+  <script>
+    if (!window.customElements || !window.customElements.get('mux-player')) {
+      document.write('<script src="/static/js/mux-player.js"><\/script>');
+    }
+  </script>
 </head>
 <body class="nira-theme watch-page-body">
 
@@ -39,8 +44,10 @@
       <symbol id="n-subtitles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 9H8a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2"/><path d="M18 9h-2a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2"/></symbol>
       <symbol id="n-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></symbol>
       <symbol id="n-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></symbol>
-      <symbol id="n-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></symbol>
       <symbol id="n-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></symbol>
+      <symbol id="n-theater" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="5" y="7" width="14" height="10" rx="1"/></symbol>
+      <symbol id="n-pip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/></symbol>
+      <symbol id="n-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
     </defs>
   </svg>
 
@@ -49,7 +56,7 @@
     <div class="watch-header-left">
       <a href="/" class="watch-back-btn" title="Back to Browsing (Esc)">
         <svg class="n-icon"><use href="#n-arrow-left"></use></svg>
-        <span class="back-text">Back to Home</span>
+        <span class="back-text">Home</span>
       </a>
       <a href="/" class="brand-logo mini-logo">
         <span class="logo-red">NIRA</span><span class="logo-dot">.</span><span class="logo-tv">TV</span>
@@ -64,6 +71,34 @@
     </div>
 
     <div class="watch-header-right">
+      <!-- Open in VLC Dropdown Button -->
+      <div class="vlc-header-dropdown">
+        <button class="vlc-action-btn" id="btnHeaderVlc" title="Play with Open Source VLC">
+          <span class="vlc-cone-icon">🟠</span>
+          <span>Open in VLC</span>
+        </button>
+        <div class="vlc-dropdown-menu" id="vlcHeaderMenu" style="display: none;">
+          <div class="vlc-opt" onclick="window.niraPlayer && window.niraPlayer.launchLocalVlc()">
+            ⚡ <strong>Launch in Desktop VLC</strong>
+            <span class="opt-hint">Opens VLC directly on this PC</span>
+          </div>
+          <div class="vlc-opt" onclick="window.niraPlayer && window.niraPlayer.downloadVlcPlaylist()">
+            📥 <strong>Download VLC Playlist (.m3u)</strong>
+            <span class="opt-hint">Double click to play in VLC on any device</span>
+          </div>
+          <div class="vlc-opt" onclick="window.niraPlayer && window.niraPlayer.copyStreamLink()">
+            📋 <strong>Copy Direct Stream URL</strong>
+            <span class="opt-hint">Paste into VLC -> Open Network Stream</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- YouTube Shortcuts Help Button -->
+      <button class="icon-btn-pill" id="btnShortcutsHelp" title="YouTube Keyboard Shortcuts (?)">
+        <svg class="n-icon"><use href="#n-help"></use></svg>
+      </button>
+
+      <!-- Badges -->
       <div class="player-media-badges">
         <span class="media-info-pill" id="watchHeaderQualityPill">{{ video.quality or '1080p FHD' }}</span>
         <span class="media-info-pill" id="watchHeaderAudioPill">{{ video.audio or '5.1 Surround' }}</span>
@@ -73,36 +108,114 @@
   </header>
 
   <!-- ================= MAIN CINEMATIC PLAYER CONTAINER ================= -->
-  <main class="watch-main-content">
+  <main class="watch-main-content" id="watchMainContent">
 
-    <!-- Responsive Video.js Stage Container -->
-    <div class="watch-videojs-box" id="playerStage">
+    <!-- Ambient Lighting Backdrop Glow (YouTube Ambient Mode) -->
+    <canvas id="ambientCanvas" class="ambient-glow-canvas"></canvas>
 
-      <!-- Resume Prompt Toast -->
-      <div class="resume-toast" id="resumeToast" style="display: none;">
-        <div class="resume-text">
-          <svg class="n-icon"><use href="#n-film"></use></svg> Resume from <span id="resumeTimeDisplay">00:00</span>?
+    <!-- Player Wrapper -->
+    <div class="watch-player-wrapper">
+
+      <!-- Responsive Stage Container -->
+      <div class="watch-player-stage" id="playerStage">
+
+        <!-- YouTube Style Left/Right Double-Click Ripple Overlays -->
+        <div class="yt-seek-ripple ripple-left" id="ytRippleLeft">
+          <div class="ripple-circle">
+            <svg class="n-icon ripple-icon"><use href="#n-skip-back"></use></svg>
+            <span class="ripple-text">10 seconds</span>
+          </div>
         </div>
-        <div class="resume-btns">
-          <button class="btn-toast-primary" id="btnResumeYes">Resume</button>
-          <button class="btn-toast-secondary" id="btnResumeNo">Start Over</button>
+        <div class="yt-seek-ripple ripple-right" id="ytRippleRight">
+          <div class="ripple-circle">
+            <svg class="n-icon ripple-icon"><use href="#n-skip-forward"></use></svg>
+            <span class="ripple-text">10 seconds</span>
+          </div>
         </div>
+        <div class="yt-play-ripple" id="ytPlayRipple">
+          <svg class="n-icon play-ripple-icon" id="ytPlayRippleIcon"><use href="#n-play"></use></svg>
+        </div>
+
+        <!-- Resume Prompt Toast -->
+        <div class="resume-toast" id="resumeToast" style="display: none;">
+          <div class="resume-text">
+            <svg class="n-icon"><use href="#n-film"></use></svg> Resume from <span id="resumeTimeDisplay">00:00</span>?
+          </div>
+          <div class="resume-btns">
+            <button class="btn-toast-primary" id="btnResumeYes">Resume</button>
+            <button class="btn-toast-secondary" id="btnResumeNo">Start Over</button>
+          </div>
+        </div>
+
+        <!-- MUX PLAYER (mux.com) -->
+        <mux-player
+          id="niraVideoPlayer"
+          stream-type="on-demand"
+          src="{{ video.stream_url }}"
+          poster="{{ video.poster_url }}"
+          metadata-video-title="{{ video.title }}"
+          accent-color="#e50914"
+          primary-color="#ffffff"
+          secondary-color="#0e1118"
+          forward-seek-offset="10"
+          backward-seek-offset="10"
+          playback-rates="0.25 0.5 0.75 1 1.25 1.5 1.75 2"
+          crossorigin="anonymous"
+          controls
+          playsinline>
+        </mux-player>
+
       </div>
 
-      <!-- VIDEO.JS HTML5 PLAYER (videojs.org) -->
-      <video-js
-        id="niraVideoPlayer"
-        class="video-js vjs-big-play-centered vjs-nira-skin vjs-fluid"
-        controls
-        preload="auto"
-        playsinline
-        crossorigin="anonymous"
-        poster="{{ video.poster_url }}">
-        <source src="{{ video.stream_url }}?quality=direct" type="video/mp4">
-        {% if video.has_subtitles %}
-          <track kind="subtitles" src="/api/subtitle/{{ video.id }}" srclang="en" label="English" default>
-        {% endif %}
-      </video-js>
+      <!-- PLAYER QUICK-BAR (Zero CPU Direct Badge, Audio, Theater, PiP, Ambient, Next Episode) -->
+      <div class="player-quickbar" id="playerQuickBar">
+        <div class="quickbar-left">
+          <!-- Direct Stream Status Badge (0% CPU, Full Timeline) -->
+          <div class="direct-stream-badge" title="Lossless direct stream with 0% CPU consumption and full-duration instant seeking">
+            <svg class="n-icon" style="width: 14px; height: 14px; color: #00d2ff;"><use href="#n-bolt"></use></svg>
+            <span style="font-weight: 600; font-size: 0.82rem; color: #e2e8f0;">💎 Direct Stream • 0% CPU</span>
+          </div>
+
+          <!-- Audio Track Selector Dropdown -->
+          <div class="quickbar-dropdown" id="audioDropdown">
+            <button class="quickbar-btn" id="btnAudioTrigger" title="Audio Tracks in File">
+              <svg class="n-icon" style="width: 14px; height: 14px;"><use href="#n-vol-up"></use></svg>
+              <span id="labelAudio">Audio Tracks</span>
+            </button>
+            <div class="quickbar-menu" id="menuAudio">
+              <div class="quickbar-item active" data-track="0">Default Audio</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quickbar-right">
+          <!-- Ambient Glow Toggle -->
+          <button class="quickbar-btn" id="btnAmbientToggle" title="Toggle YouTube Ambient Glow Mode">
+            <span class="quickbar-glow-icon">💡</span>
+            <span class="quickbar-label-desktop">Ambient Glow</span>
+          </button>
+
+          <!-- Theater Mode Toggle (T) -->
+          <button class="quickbar-btn" id="btnTheaterToggle" title="Theater Mode (T)">
+            <svg class="n-icon"><use href="#n-theater"></use></svg>
+            <span class="quickbar-label-desktop">Theater</span>
+          </button>
+
+          <!-- Miniplayer / Picture-in-Picture (I) -->
+          <button class="quickbar-btn" id="btnPipToggle" title="Picture-in-Picture / Miniplayer (I)">
+            <svg class="n-icon"><use href="#n-pip"></use></svg>
+            <span class="quickbar-label-desktop">PiP</span>
+          </button>
+
+          {% if playlist and playlist|length > 1 %}
+            <!-- Next Episode Button -->
+            <button class="quickbar-btn quickbar-btn-next" id="btnNextEpQuick" title="Next Episode (Shift+N)">
+              <svg class="n-icon"><use href="#n-next"></use></svg>
+              <span>Next Ep</span>
+            </button>
+          {% endif %}
+        </div>
+      </div>
 
     </div>
 
@@ -122,6 +235,9 @@
                 <span>•</span>
                 <span>{{ series.total_episodes }} Total Episodes</span>
               </div>
+              {% if series.description %}
+                <p class="series-desc-text">{{ series.description }}</p>
+              {% endif %}
             </div>
           </div>
 
@@ -139,7 +255,7 @@
           <!-- Episodes List Grid -->
           <div class="episodes-list-grid" id="watchEpisodesGrid">
             {% for ep in playlist %}
-              <a href="/watch/{{ ep.id }}" class="episode-row-card {% if ep.id == video.id %}active-playing{% endif %}">
+              <a href="{{ ep.watch_url or ('/watch/' ~ ep.id) }}" class="episode-row-card {% if ep.id == video.id %}active-playing{% endif %}" data-season="{{ ep.season or 1 }}">
                 <div class="ep-row-left">
                   <div class="ep-num-pill">{{ ep.episode_label or loop.index }}</div>
                   <div class="ep-text-meta">
@@ -179,7 +295,7 @@
                 {% endfor %}
               </div>
             {% endif %}
-            <p class="movie-hub-desc">Direct high-speed stream for <strong>{{ video.filename }}</strong> with hardware acceleration.</p>
+            <p class="movie-hub-desc">{{ video.description or ('Direct high-speed stream for ' ~ video.filename ~ ' with universal format playback.') }}</p>
           </div>
         </div>
       {% endif %}
@@ -188,11 +304,38 @@
 
   </main>
 
+  <!-- ================= YOUTUBE KEYBOARD SHORTCUTS MODAL ================= -->
+  <div class="modal-backdrop" id="shortcutsModal" style="display: none;">
+    <div class="modal-content modal-shortcuts">
+      <button class="modal-close" onclick="closeShortcutsModal()"><svg class="n-icon"><use href="#n-times"></use></svg></button>
+      <h2 class="modal-title" style="margin-bottom: 16px;">⌨️ YouTube Keyboard Shortcuts</h2>
+      <div class="shortcuts-table-container">
+        <table class="shortcuts-table">
+          <thead>
+            <tr><th>Shortcut</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><kbd>Space</kbd> or <kbd>K</kbd></td><td>Play / Pause toggle</td></tr>
+            <tr><td><kbd>J</kbd> / <kbd>L</kbd></td><td>Seek -10s / +10s (YouTube Style)</td></tr>
+            <tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>Seek -5s / +5s</td></tr>
+            <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Volume +5% / -5%</td></tr>
+            <tr><td><kbd>M</kbd></td><td>Mute / Unmute toggle</td></tr>
+            <tr><td><kbd>F</kbd></td><td>Fullscreen toggle</td></tr>
+            <tr><td><kbd>T</kbd></td><td>Theater Mode toggle</td></tr>
+            <tr><td><kbd>I</kbd></td><td>Miniplayer / Picture-in-Picture</td></tr>
+            <tr><td><kbd>C</kbd></td><td>Toggle Subtitles / Captions</td></tr>
+            <tr><td><kbd>&lt;</kbd> / <kbd>&gt;</kbd> (Shift+, / Shift+.)</td><td>Playback Speed - / +</td></tr>
+            <tr><td><kbd>0</kbd> - <kbd>9</kbd></td><td>Jump to 0% - 90% in video</td></tr>
+            <tr><td><kbd>?</kbd></td><td>Open this shortcuts guide</td></tr>
+            <tr><td><kbd>Double Click Left/Right</kbd></td><td>Seek -10s / +10s with ripple</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
-
-  <!-- Video.js Official Engine -->
-  <script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
 
   <!-- Inject Bootstrap Data & Watch Controller -->
   <script>

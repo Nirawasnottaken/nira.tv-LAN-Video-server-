@@ -1,0 +1,191 @@
+{
+  "site_settings": {
+    "site_title": "NIRA.TV",
+    "site_tagline": "Netflix & Hotstar Style LAN Video Streaming",
+    "site_description": "Personal cinematic LAN streaming server with universal format playback and YouTube-style controls.",
+    "admin_pin": "1234",
+    "require_admin_pin": false
+  },
+  "items": {
+    "e16b27e62d0b": {
+      "description": "",
+      "id": "e16b27e62d0b",
+      "title": "1",
+      "year": "2024"
+    }
+  },
+  "series": {},
+  "custom_series": [],
+  "showcase": [
+    {
+      "id": "movie_1795797017478",
+      "slug": "jailer-2",
+      "type": "movie",
+      "title": "Jailer 2",
+      "video_id": "8d4e0169feac",
+      "description": "",
+      "year": "2026",
+      "poster_url": "/api/poster/8d4e0169feac",
+      "tags": [],
+      "created_at": 1795797017.4781952,
+      "updated_at": 1795798475.378417
+    },
+    {
+      "id": "series_1795797020024",
+      "slug": "fragrant-flower",
+      "type": "series",
+      "title": "The Fragrant Flower Blooms with Destiny",
+      "description": "Rintaro Tsumugi and Kaoruko Waguri cross paths in this heartwarming anime romance.",
+      "year": "2024",
+      "poster_url": "/api/poster/fd9d2c5ade4b",
+      "seasons": {
+        "1": [
+          {
+            "episode": 1,
+            "title": "Episode 1: The Fragrant Flower",
+            "video_id": "fd9d2c5ade4b"
+          },
+          {
+            "episode": 2,
+            "title": "Episode 2: Blossom",
+            "video_id": "32f7d10358ae"
+          }
+        ]
+      },
+      "total_episodes": 2,
+      "tags": [
+        "Anime",
+        "Romance",
+        "Slice of Life"
+      ],
+      "created_at": 1795797020.0242295,
+      "updated_at": 1795797020.0242295
+    },
+    {
+      "id": "series_1795799560148",
+      "slug": "loki",
+      "type": "series",
+      "title": "Loki",
+      "description": "",
+      "year": "2023",
+      "poster_url": "/api/poster/181865bed2d3",
+      "seasons": {
+        "1": [
+          {
+            "episode": 2,
+            "title": "Loki S02",
+            "video_id": "181865bed2d3"
+          },
+          {
+            "episode": 2,
+            "title": "Loki S02",
+            "video_id": "7b2027d41498"
+          },
+          {
+            "episode": 2,
+            "title": "Loki S02",
+            "video_id": "02c0e89d98a2"
+          },
+          {
+            "episode": 2,
+            "title": "Loki S02",
+            "video_id": "d7ddf70c31cd"
+          },
+          {
+            "episode": 2,
+            "title": "Loki S02Ep04",
+            "video_id": "f3d352a79591"
+          }
+        ]
+      },
+      "total_episodes": 5,
+      "tags": [
+        "Marvel",
+        "TV Series",
+        "Action",
+        "1080p FHD",
+        "Web-DL",
+        "5.1 Surround",
+        "2023"
+      ],
+      "created_at": 1795799560.1484811,
+      "updated_at": 1795799560.1484811
+    },
+    {
+      "id": "series_1795799689482",
+      "slug": "www-1tamilmv-media-wednesday-2022-s01-ep-01-08-hdrip-1080p-x264-dd-5-1-192kbps-tam-hin-eng-4gb-esub",
+      "type": "series",
+      "title": "Www 1Tamilmv Media   Wednesday (2022) S01 Ep (01 08) Hdrip   1080P   X264   (Dd+5 1   192Kbps) [Tam + Hin + Eng]   4Gb   Esub",
+      "description": "",
+      "year": "2022",
+      "poster_url": "/api/poster/4e1c716d3cf9",
+      "seasons": {
+        "1": [
+          {
+            "episode": 1,
+            "title": "Wednesday S01 E01",
+            "video_id": "4e1c716d3cf9"
+          },
+          {
+            "episode": 2,
+            "title": "Wednesday S01 E02",
+            "video_id": "010f1318b8d6"
+          },
+          {
+            "episode": 3,
+            "title": "Wednesday S01 E03",
+            "video_id": "6901a1047499"
+          },
+          {
+            "episode": 4,
+            "title": "Wednesday S01 E04",
+            "video_id": "62ca0414424a"
+          },
+          {
+            "episode": 5,
+            "title": "Wednesday S01 E05",
+            "video_id": "8f16210d0936"
+          },
+          {
+            "episode": 6,
+            "title": "Wednesday S01 E06",
+            "video_id": "4a2a92e156d7"
+          },
+          {
+            "episode": 7,
+            "title": "Wednesday S01 E07",
+            "video_id": "a8fe6dd6400f"
+          },
+          {
+            "episode": 8,
+            "title": "Wednesday S01 E08",
+            "video_id": "7d2ef1b06b2b"
+          }
+        ]
+      },
+      "total_episodes": 8,
+      "tags": [
+        "Webseries",
+        "TV Series",
+        "1080p FHD",
+        "5.1 Surround",
+        "2022"
+      ],
+      "created_at": 1795799689.4820693,
+      "updated_at": 1795799689.4820693
+    },
+    {
+      "id": "movie_1795799897089",
+      "slug": "good-bad-ugly-tamil",
+      "type": "movie",
+      "title": "Good Bad Ugly Tamil",
+      "video_id": "9f8cad33c3f5",
+      "description": "",
+      "year": "",
+      "poster_url": "/api/poster/9f8cad33c3f5",
+      "tags": [],
+      "created_at": 1795799897.0894134,
+      "updated_at": 1795799897.0894134
+    }
+  ]
+}

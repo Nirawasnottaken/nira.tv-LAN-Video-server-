@@ -63,6 +63,14 @@ async function loadLibrary(showFeedback = false) {
       updateLanUI();
     }
 
+    if (mediaCatalog.site_settings) {
+      const ss = mediaCatalog.site_settings;
+      const ft = document.getElementById('footerTagline');
+      if (ft && ss.site_tagline) ft.textContent = ss.site_tagline;
+      const fd = document.getElementById('footerDesc');
+      if (fd && ss.site_description) fd.textContent = ss.site_description;
+    }
+
     renderUI();
     renderTagFilterBar();
 
@@ -137,28 +145,42 @@ async function saveFolderPath() {
 
 /* ================= UI RENDERING ================= */
 function renderUI() {
-  const hasVideos = mediaCatalog.all_videos && mediaCatalog.all_videos.length > 0;
+  const showcaseMovies = mediaCatalog.showcase_movies || [];
+  const showcaseSeries = mediaCatalog.showcase_series || [];
+  const hasShowcase = (showcaseMovies.length + showcaseSeries.length) > 0;
+  
+  const curatedEmptyState = document.getElementById('curatedEmptyState');
   const emptyState = document.getElementById('emptyState');
   const contentRows = document.getElementById('contentRows');
   const spotlightSection = document.getElementById('spotlightSection');
+  const detectedCount = document.getElementById('detectedFilesCount');
+  if (detectedCount) detectedCount.textContent = `${mediaCatalog.total_count || 0}+`;
 
-  if (!hasVideos) {
-    emptyState.style.display = 'block';
-    contentRows.style.display = 'none';
-    spotlightSection.style.display = 'none';
-    document.getElementById('emptyStatePath').textContent = `Folder: ${mediaCatalog.target_dir}`;
+  // Curated showcase home page: If no movies/series have been published yet, show clean empty state
+  if (!hasShowcase) {
+    if (curatedEmptyState) curatedEmptyState.style.display = 'flex';
+    if (emptyState) emptyState.style.display = 'none';
+    if (contentRows) contentRows.style.display = 'none';
+    if (spotlightSection) spotlightSection.style.display = 'none';
     return;
   }
 
-  emptyState.style.display = 'none';
-  contentRows.style.display = 'flex';
-  spotlightSection.style.display = 'flex';
+  if (curatedEmptyState) curatedEmptyState.style.display = 'none';
+  if (emptyState) emptyState.style.display = 'none';
+  if (contentRows) contentRows.style.display = 'flex';
+  if (spotlightSection) spotlightSection.style.display = 'flex';
 
   renderSpotlight();
   renderContinueWatching();
   renderSeriesSection();
   renderMoviesSection();
-  renderAllVideosSection();
+  // Raw storage files hidden from Home page (only curated showcase appears on Home)
+  const allSec = document.getElementById('allVideosSection');
+  if (allSec) allSec.style.display = 'none';
+  renderCategoriesAndTags();
+}
+
+function renderTagFilterBar() {
   renderCategoriesAndTags();
 }
 
@@ -288,7 +310,10 @@ function updateSpotlightSlide(idx) {
     });
   }
 
-  if (item.type === 'series' && item.series) {
+  if (item.watch_url) {
+    playBtn.onclick = () => { window.location.href = item.watch_url; };
+    infoBtn.onclick = () => { window.location.href = item.watch_url; };
+  } else if (item.type === 'series' && item.series) {
     playBtn.onclick = () => openSeriesModal(item.series);
     infoBtn.onclick = () => openSeriesModal(item.series);
   } else if (item.video) {
@@ -356,7 +381,7 @@ function renderSeriesSection() {
   const section = document.getElementById('seriesSection');
   const track = document.getElementById('seriesTrack');
   const subtext = document.getElementById('seriesCountSub');
-  const series = mediaCatalog.series || [];
+  const series = mediaCatalog.showcase_series || [];
 
   if (series.length === 0) {
     section.style.display = 'none';
@@ -368,9 +393,60 @@ function renderSeriesSection() {
   track.innerHTML = '';
 
   series.forEach(s => {
-    const card = createSeriesCard(s);
+    const card = createShowcaseSeriesCard(s);
     track.appendChild(card);
   });
+}
+
+function createShowcaseSeriesCard(series) {
+  const card = document.createElement('div');
+  card.className = 'video-card';
+  card.dataset.id = series.id;
+  card.dataset.slug = series.slug;
+
+  const tagsHtml = (series.tags || []).slice(0, 3).map(t => `<span class="card-tag-pill" onclick="event.stopPropagation(); filterByTag('${t}');">${t}</span>`).join('');
+  const watchUrl = series.watch_url || `/${series.slug}/1`;
+
+  card.innerHTML = `
+    <div class="card-thumb-wrapper">
+      <img class="card-thumb" src="${series.poster_url || '/static/img/default_poster.svg'}" alt="${series.title}" loading="lazy" onerror="this.onerror=null; this.src='/static/img/default_poster.svg'">
+      <span class="card-slug-badge">/${series.slug}/1</span>
+      <span class="card-type-badge">SERIES</span>
+      <span class="card-episodes-badge"><i class="fas fa-layer-group"></i> ${series.total_episodes || 0} EP</span>
+    </div>
+    <div class="card-info">
+      <div class="card-title" title="${series.title}">${series.title}</div>
+      <div class="card-meta-row">
+        <span>${series.year || '2026'} • TV Series</span>
+        <span>${series.total_episodes || 0} Episodes</span>
+      </div>
+      ${tagsHtml ? `<div class="card-tags-row">${tagsHtml}</div>` : ''}
+      <div class="card-action-bar">
+        <button class="btn-card-edit" onclick="event.stopPropagation(); editShowcaseItem('${series.id}')" title="Edit Series">
+          <i class="fas fa-edit"></i> Edit
+        </button>
+        <button class="btn-card-del" onclick="event.stopPropagation(); deleteShowcaseItem('${series.id}', '${series.title}')" title="Delete">
+          <i class="fas fa-trash"></i>
+        </button>
+      </div>
+      <div class="card-hover-actions">
+        <button class="btn-card-action btn-card-play" title="Watch Series">
+          <i class="fas fa-play"></i>
+        </button>
+      </div>
+    </div>
+  `;
+
+  const openPlay = (e) => {
+    e.stopPropagation();
+    window.location.href = watchUrl;
+  };
+
+  card.addEventListener('click', openPlay);
+  const pBtn = card.querySelector('.btn-card-play');
+  if (pBtn) pBtn.addEventListener('click', openPlay);
+
+  return card;
 }
 
 function createSeriesCard(series) {
@@ -529,7 +605,7 @@ function renderMoviesSection() {
   const section = document.getElementById('moviesSection');
   const track = document.getElementById('moviesTrack');
   const subtext = document.getElementById('moviesCountSub');
-  const movies = mediaCatalog.movies || [];
+  const movies = mediaCatalog.showcase_movies || [];
 
   if (movies.length === 0) {
     section.style.display = 'none';
@@ -541,9 +617,69 @@ function renderMoviesSection() {
   track.innerHTML = '';
 
   movies.forEach(m => {
-    const card = createVideoCard(m, null, null, movies);
+    const card = createShowcaseMovieCard(m);
     track.appendChild(card);
   });
+}
+
+function createShowcaseMovieCard(movie) {
+  const card = document.createElement('div');
+  card.className = 'video-card';
+  card.dataset.id = movie.id;
+  card.dataset.slug = movie.slug;
+
+  const inList = myList.some(i => i.id === movie.id);
+  const tagsHtml = (movie.tags || []).slice(0, 3).map(t => `<span class="card-tag-pill" onclick="event.stopPropagation(); filterByTag('${t}');">${t}</span>`).join('');
+  const watchUrl = movie.watch_url || `/${movie.slug}`;
+
+  card.innerHTML = `
+    <div class="card-thumb-wrapper">
+      <img class="card-thumb" src="${movie.poster_url || '/static/img/default_poster.svg'}" alt="${movie.title}" loading="lazy" onerror="this.onerror=null; this.src='/static/img/default_poster.svg'">
+      <span class="card-slug-badge">/${movie.slug}</span>
+      <span class="card-quality-badge">${movie.quality || '1080p FHD'}</span>
+    </div>
+    <div class="card-info">
+      <div class="card-title" title="${movie.title}">${movie.title}</div>
+      <div class="card-meta-row">
+        <span>${movie.year || '2026'} • Movie</span>
+        <span>${movie.size || ''}</span>
+      </div>
+      ${tagsHtml ? `<div class="card-tags-row">${tagsHtml}</div>` : ''}
+      <div class="card-action-bar">
+        <button class="btn-card-edit" onclick="event.stopPropagation(); editShowcaseItem('${movie.id}')" title="Edit Movie">
+          <i class="fas fa-edit"></i> Edit
+        </button>
+        <button class="btn-card-del" onclick="event.stopPropagation(); deleteShowcaseItem('${movie.id}', '${movie.title}')" title="Delete">
+          <i class="fas fa-trash"></i>
+        </button>
+      </div>
+      <div class="card-hover-actions">
+        <button class="btn-card-action btn-card-play" title="Play Movie">
+          <i class="fas fa-play"></i>
+        </button>
+        <button class="btn-card-action btn-card-list" title="Add to List">
+          <i class="${inList ? 'fas fa-check' : 'fas fa-plus'}"></i>
+        </button>
+      </div>
+    </div>
+  `;
+
+  const openPlay = (e) => {
+    e.stopPropagation();
+    window.location.href = watchUrl;
+  };
+
+  card.addEventListener('click', openPlay);
+  const pBtn = card.querySelector('.btn-card-play');
+  if (pBtn) pBtn.addEventListener('click', openPlay);
+  const lBtn = card.querySelector('.btn-card-list');
+  if (lBtn) lBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const icon = lBtn.querySelector('i');
+    toggleMyList(movie, icon);
+  });
+
+  return card;
 }
 
 function renderAllVideosSection() {
@@ -929,14 +1065,14 @@ function applyNavFilter(filter) {
     items = mediaCatalog.spotlights.map(s => s.video || s.series).filter(Boolean);
     queryDisplay.textContent = 'Movie & Series Spotlights';
   } else if (filter === 'movies') {
-    items = mediaCatalog.movies;
-    queryDisplay.textContent = 'All Movies';
+    items = (mediaCatalog.showcase_movies && mediaCatalog.showcase_movies.length > 0) ? mediaCatalog.showcase_movies : mediaCatalog.movies;
+    queryDisplay.textContent = 'Movies';
   } else if (filter === 'series') {
-    items = mediaCatalog.series;
-    queryDisplay.textContent = 'All TV Series & Shows';
+    items = (mediaCatalog.showcase_series && mediaCatalog.showcase_series.length > 0) ? mediaCatalog.showcase_series : mediaCatalog.series;
+    queryDisplay.textContent = 'TV Series & Shows';
   } else if (filter === 'all_videos') {
     items = mediaCatalog.all_videos;
-    queryDisplay.textContent = 'All Library Videos';
+    queryDisplay.textContent = 'All Library Videos (Storage)';
   } else if (filter === 'mylist') {
     items = myList;
     queryDisplay.textContent = 'My Watchlist';
@@ -949,7 +1085,13 @@ function applyNavFilter(filter) {
     resultsGrid.innerHTML = `<p style="color: var(--text-sub); grid-column: 1/-1; text-align: center; padding: 40px;">No titles found.</p>`;
   } else {
     items.forEach(item => {
-      if (item.type === 'series' || item.episodes) {
+      if (item.slug && item.type === 'movie') {
+        const card = createShowcaseMovieCard(item);
+        resultsGrid.appendChild(card);
+      } else if (item.slug && item.type === 'series') {
+        const card = createShowcaseSeriesCard(item);
+        resultsGrid.appendChild(card);
+      } else if (item.type === 'series' || item.episodes) {
         const card = createSeriesCard(item);
         resultsGrid.appendChild(card);
       } else {
@@ -1064,4 +1206,979 @@ function captureVideoFrameFallback(imgEl, streamUrl) {
     // If stream fails, keep current SVG
   };
 }
+
+// ================= WEBSITE COMPLIANCE & POLISH HELPERS =================
+function checkCookieConsent() {
+  if (!localStorage.getItem('nira_cookie_accepted')) {
+    const banner = document.getElementById('cookieBanner');
+    if (banner) banner.style.display = 'flex';
+  }
+}
+
+function acceptCookies() {
+  localStorage.setItem('nira_cookie_accepted', 'true');
+  const banner = document.getElementById('cookieBanner');
+  if (banner) banner.style.display = 'none';
+  showToast('Cookie & local storage preferences saved');
+}
+
+function openPrivacyModal() {
+  const m = document.getElementById('privacyModal');
+  if (m) m.style.display = 'flex';
+}
+
+function closePrivacyModal() {
+  const m = document.getElementById('privacyModal');
+  if (m) m.style.display = 'none';
+}
+
+function openTermsModal() {
+  const m = document.getElementById('termsModal');
+  if (m) m.style.display = 'flex';
+}
+
+function closeTermsModal() {
+  const m = document.getElementById('termsModal');
+  if (m) m.style.display = 'none';
+}
+
+function openRefundModal() {
+  const m = document.getElementById('refundModal');
+  if (m) m.style.display = 'flex';
+}
+
+function closeRefundModal() {
+  const m = document.getElementById('refundModal');
+  if (m) m.style.display = 'none';
+}
+
+function openCookieModal() {
+  const m = document.getElementById('cookieModal');
+  if (m) m.style.display = 'flex';
+}
+
+function closeCookieModal() {
+  const m = document.getElementById('cookieModal');
+  if (m) m.style.display = 'none';
+}
+
+function openShortcutsModal() {
+  const m = document.getElementById('shortcutsModal');
+  if (m) m.style.display = 'flex';
+}
+
+function closeShortcutsModal() {
+  const m = document.getElementById('shortcutsModal');
+  if (m) m.style.display = 'none';
+}
+
+function openDataDeletionModal() {
+  const m = document.getElementById('dataDeletionModal');
+  if (m) m.style.display = 'flex';
+}
+
+function closeDataDeletionModal() {
+  const m = document.getElementById('dataDeletionModal');
+  if (m) m.style.display = 'none';
+}
+
+function purgeAllLocalData() {
+  openDataDeletionModal();
+}
+
+function confirmPurgeAllData() {
+  try {
+    localStorage.clear();
+    // Keep preference that user acknowledged banner so they don't get trapped
+    localStorage.setItem('nira_cookie_accepted', 'true');
+  } catch (e) {
+    console.error('Error clearing localStorage:', e);
+  }
+  closeDataDeletionModal();
+  closePrivacyModal();
+  closeCookieModal();
+  showToast('🗑️ All local data, bookmarks, and preferences have been purged.');
+  setTimeout(() => {
+    window.location.reload();
+  }, 1000);
+}
+
+function toggleUploadButtonState() {
+  const btn = document.getElementById('btnStartUpload');
+  const consent = document.getElementById('uploadConsentCheck');
+  if (btn) {
+    btn.disabled = !(selectedUploadFile && (!consent || consent.checked));
+  }
+}
+
+// Global keyboard accessibility listener (Item 15)
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeCreateModal();
+    closeUploadModal();
+    closePrivacyModal();
+    closeTermsModal();
+    closeRefundModal();
+    closeCookieModal();
+    closeShortcutsModal();
+    closeDataDeletionModal();
+  }
+  if (e.key === '?' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+    openShortcutsModal();
+  }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  checkCookieConsent();
+});
+
+/* ================= SHOWCASE CREATOR & UPLOADER MODULE ================= */
+
+let availableVideosList = [];
+let builderSeasonsData = { '1': [] };
+let isSlugManuallyEdited = false;
+let selectedUploadFile = null;
+
+async function loadAvailableVideos() {
+  try {
+    const res = await fetch('/api/available_videos');
+    const data = await res.json();
+    if (data.success) {
+      availableVideosList = data.videos || [];
+      populateVideoSelectDropdown(availableVideosList);
+    }
+  } catch (e) {
+    console.error('Failed to load available videos:', e);
+  }
+}
+
+function populateVideoSelectDropdown(videos) {
+  const select = document.getElementById('createVideoSelect');
+  if (!select) return;
+  const currentVal = select.value;
+  select.innerHTML = '';
+  
+  if (videos.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = '-- No matching video files found --';
+    select.appendChild(opt);
+    return;
+  }
+
+  videos.forEach(v => {
+    const opt = document.createElement('option');
+    opt.value = v.id;
+    opt.textContent = `${v.rel_path} (${v.size || 'HD'})`;
+    opt.dataset.path = v.rel_path;
+    opt.dataset.title = v.title;
+    opt.dataset.poster = v.poster_url;
+    if (v.id === currentVal) opt.selected = true;
+    select.appendChild(opt);
+  });
+}
+
+function filterAvailableVideos(query) {
+  const q = (query || '').toLowerCase().trim();
+  if (!q) {
+    populateVideoSelectDropdown(availableVideosList);
+    return;
+  }
+  const filtered = availableVideosList.filter(v => 
+    v.rel_path.toLowerCase().includes(q) || v.title.toLowerCase().includes(q)
+  );
+  populateVideoSelectDropdown(filtered);
+}
+
+function openCreateModal(initialData = null) {
+  isSlugManuallyEdited = false;
+  loadAvailableVideos();
+
+  const modal = document.getElementById('createModal');
+  const heading = document.getElementById('createModalHeading');
+  const form = document.getElementById('createContentForm');
+  form.reset();
+
+  builderSeasonsData = { '1': [] };
+
+  if (initialData) {
+    heading.textContent = `✏️ Edit ${initialData.title}`;
+    document.getElementById('createItemId').value = initialData.id || '';
+    document.getElementById('createItemType').value = initialData.type || 'movie';
+    document.getElementById('createTitle').value = initialData.title || '';
+    document.getElementById('createSlug').value = initialData.slug || '';
+    document.getElementById('slugPreviewText').textContent = initialData.slug || '';
+    document.getElementById('createYear').value = initialData.year || '';
+    document.getElementById('createDesc').value = initialData.description || '';
+    document.getElementById('createTags').value = (initialData.tags || []).join(', ');
+    document.getElementById('createPosterUrl').value = initialData.poster_url || '';
+    document.getElementById('createPosterPreview').src = initialData.poster_url || '/static/img/default_poster.svg';
+
+    switchCreateType(initialData.type || 'movie');
+
+    if (initialData.type === 'movie') {
+      setTimeout(() => {
+        const select = document.getElementById('createVideoSelect');
+        if (select && initialData.video_id) select.value = initialData.video_id;
+      }, 200);
+    } else if (initialData.type === 'series') {
+      builderSeasonsData = initialData.seasons || { '1': [] };
+      renderSeasonsBuilder();
+    }
+  } else {
+    heading.textContent = '✨ Add & Publish Content';
+    document.getElementById('createItemId').value = '';
+    document.getElementById('createItemType').value = 'quick';
+    document.getElementById('slugPreviewText').textContent = 'your-title';
+    document.getElementById('createPosterPreview').src = '/static/img/default_poster.svg';
+    switchCreateType('quick');
+    loadQuickCandidates();
+  }
+
+  modal.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+function closeCreateModal() {
+  const modal = document.getElementById('createModal');
+  if (modal) modal.style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+function switchCreateType(type) {
+  document.getElementById('createItemType').value = type;
+  const tabQuick = document.getElementById('tabTypeQuick');
+  const tabMovie = document.getElementById('tabTypeMovie');
+  const tabSeries = document.getElementById('tabTypeSeries');
+  const quickSection = document.getElementById('createQuickSection');
+  const contentForm = document.getElementById('createContentForm');
+  const movieSection = document.getElementById('createMovieSection');
+  const seriesSection = document.getElementById('createSeriesSection');
+
+  if (tabQuick) {
+    tabQuick.classList.toggle('active', type === 'quick');
+    tabQuick.setAttribute('aria-selected', type === 'quick');
+  }
+  if (tabMovie) {
+    tabMovie.classList.toggle('active', type === 'movie');
+    tabMovie.setAttribute('aria-selected', type === 'movie');
+  }
+  if (tabSeries) {
+    tabSeries.classList.toggle('active', type === 'series');
+    tabSeries.setAttribute('aria-selected', type === 'series');
+  }
+
+  if (type === 'quick') {
+    if (quickSection) quickSection.style.display = 'block';
+    if (contentForm) contentForm.style.display = 'none';
+    loadQuickCandidates();
+  } else {
+    if (quickSection) quickSection.style.display = 'none';
+    if (contentForm) contentForm.style.display = 'block';
+    if (type === 'movie') {
+      if (movieSection) movieSection.style.display = 'block';
+      if (seriesSection) seriesSection.style.display = 'none';
+    } else {
+      if (movieSection) movieSection.style.display = 'none';
+      if (seriesSection) seriesSection.style.display = 'block';
+      renderSeasonsBuilder();
+    }
+  }
+}
+
+/* ================= 1-CLICK QUICK ADD CONTROLLER (< 30s) ================= */
+
+let quickCandidatesData = { series: [], movies: [], folders: [] };
+let activeQuickCandidatesList = [];
+
+async function loadQuickCandidates() {
+  const stats = document.getElementById('quickCandidatesStats');
+  const grid = document.getElementById('quickCandidatesGrid');
+  if (stats) stats.textContent = 'Scanning storage for detectable titles...';
+  if (grid) grid.innerHTML = '<div style="color:#9ca3af; padding: 20px;">Scanning media storage...</div>';
+
+  try {
+    const res = await fetch('/api/quick_add/candidates');
+    const data = await res.json();
+    if (data.success) {
+      quickCandidatesData = data;
+      
+      // Populate folder auto-detect dropdown in Series builder
+      const folderSelect = document.getElementById('seriesFolderSelect');
+      if (folderSelect && data.folders) {
+        folderSelect.innerHTML = '<option value="">-- Choose series folder to auto-populate all seasons & episodes --</option>';
+        data.folders.forEach(f => {
+          const opt = document.createElement('option');
+          opt.value = f.folder;
+          opt.textContent = `📁 ${f.folder} (${f.count} videos)`;
+          folderSelect.appendChild(opt);
+        });
+      }
+
+      // Merge series and movies
+      const all = [];
+      (data.series || []).forEach(s => all.push({ ...s, type: 'series' }));
+      (data.movies || []).forEach(m => all.push({ ...m, type: 'movie' }));
+      activeQuickCandidatesList = all;
+      renderQuickCandidates(activeQuickCandidatesList);
+    }
+  } catch (err) {
+    console.error('Failed to load quick candidates:', err);
+    if (stats) stats.textContent = 'Failed to load detected titles.';
+  }
+}
+
+function renderQuickCandidates(items) {
+  const stats = document.getElementById('quickCandidatesStats');
+  const grid = document.getElementById('quickCandidatesGrid');
+  if (!grid) return;
+
+  const count = (items || []).length;
+  if (stats) {
+    stats.textContent = `⚡ Found ${count} ready-to-publish title${count === 1 ? '' : 's'} in your local storage. Click "+ Add in 1-Click" to publish instantly.`;
+  }
+
+  if (count === 0) {
+    grid.innerHTML = '<div class="no-candidates-box" style="grid-column: 1 / -1; padding: 25px; text-align: center; color: #9ca3af;">No detected titles match your filter. You can also upload new media or use the custom creator tabs above.</div>';
+    return;
+  }
+
+  grid.innerHTML = items.map(item => {
+    const isSeries = item.type === 'series';
+    const typeBadge = isSeries ? `📺 Series (${item.total_episodes || (item.seasons_count ? item.seasons_count + ' seasons' : 'Multiple')} eps)` : '🎬 Feature Movie';
+    const qualityBadge = item.quality || '1080p HD';
+    const poster = item.poster_url || '/static/img/default_poster.svg';
+    const actionBtn = item.already_added
+      ? `<button class="btn btn-secondary btn-sm" disabled style="opacity: 0.65; cursor: default;">✓ In Showcase</button>`
+      : `<button class="btn btn-primary btn-sm btn-quick-add" onclick="quickImportItem('${item.type}', '${item.id}', this)">⚡ Add in 1-Click</button>`;
+
+    return `
+      <div class="quick-candidate-card ${item.already_added ? 'is-added' : ''}">
+        <img class="quick-cand-poster" src="${poster}" alt="Poster for ${item.title || 'Untitled'}" onerror="this.onerror=null; this.src='/static/img/default_poster.svg'">
+        <div class="quick-cand-info">
+          <div class="quick-cand-tags">
+            <span class="cand-tag cand-tag-type">${typeBadge}</span>
+            <span class="cand-tag cand-tag-qual">${qualityBadge}</span>
+          </div>
+          <h4 class="quick-cand-title" title="${item.title}">${item.title}</h4>
+          <span class="quick-cand-year">${item.year || '2026'} • <code>localhost/${item.slug}</code></span>
+        </div>
+        <div class="quick-cand-action">
+          ${actionBtn}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function filterQuickCandidates(query) {
+  const q = (query || '').toLowerCase().trim();
+  if (!q) {
+    renderQuickCandidates(activeQuickCandidatesList);
+    return;
+  }
+  const filtered = activeQuickCandidatesList.filter(it => 
+    (it.title && it.title.toLowerCase().includes(q)) ||
+    (it.slug && it.slug.toLowerCase().includes(q)) ||
+    (it.year && it.year.toString().includes(q)) ||
+    (it.type && it.type.toLowerCase().includes(q))
+  );
+  renderQuickCandidates(filtered);
+}
+
+async function quickImportItem(type, id, btn) {
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '⏳ Adding...';
+  }
+  try {
+    const res = await fetch('/api/quick_add/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, id })
+    });
+    const data = await res.json();
+    if (data.success) {
+      if (btn) {
+        btn.className = 'btn btn-secondary btn-sm';
+        btn.innerHTML = '✓ Published';
+      }
+      showToast(`⚡ Published "${data.entry ? data.entry.title : 'Title'}" to Home Page in < 1s!`);
+      if (typeof loadLibrary === 'function') loadLibrary();
+    } else {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '⚡ Add in 1-Click';
+      }
+      showToast(data.error || 'Failed to add item');
+    }
+  } catch (err) {
+    console.error('Quick import failed:', err);
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '⚡ Add in 1-Click';
+    }
+    showToast('Failed to add item');
+  }
+}
+
+async function quickImportAll() {
+  const confirmImport = confirm('Publish all detected movies and series to your Home Page now?');
+  if (!confirmImport) return;
+
+  const btn = document.querySelector('.btn-import-all');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '⏳ Importing all...';
+  }
+
+  try {
+    const res = await fetch('/api/quick_add/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ import_all: true })
+    });
+    const data = await res.json();
+    if (data.success) {
+      showToast(`⚡ Successfully published ${data.imported_count || 0} titles to Home Page in 1 second!`);
+      if (typeof loadLibrary === 'function') loadLibrary();
+      closeCreateModal();
+    } else {
+      showToast(data.error || 'Failed to import all titles');
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '⚡ Publish All Detected Titles';
+      }
+    }
+  } catch (err) {
+    console.error('Import all failed:', err);
+    showToast('Failed to import all titles');
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '⚡ Publish All Detected Titles';
+    }
+  }
+}
+
+async function handleSeriesFolderSelect(folderPath) {
+  if (!folderPath) return;
+  showToast('Analyzing folder structure...');
+  try {
+    const res = await fetch(`/api/quick_add/folder_episodes?folder=${encodeURIComponent(folderPath)}`);
+    const data = await res.json();
+    if (data.success && data.entry) {
+      const entry = data.entry;
+      document.getElementById('createTitle').value = entry.title || '';
+      document.getElementById('createSlug').value = entry.slug || '';
+      document.getElementById('slugPreviewText').textContent = entry.slug || 'series';
+      document.getElementById('createYear').value = entry.year || '2026';
+      if (entry.poster_url) {
+        document.getElementById('createPosterUrl').value = entry.poster_url;
+        document.getElementById('createPosterPreview').src = entry.poster_url;
+      }
+      builderSeasonsData = entry.seasons || { '1': [] };
+      renderSeasonsBuilder();
+      showToast(`⚡ Auto-detected ${data.episodes_found} episodes across ${Object.keys(entry.seasons).length} season(s)!`);
+    } else {
+      showToast(data.error || 'Could not parse episodes from this folder');
+    }
+  } catch (err) {
+    console.error('Folder episodes fetch failed:', err);
+    showToast('Failed to parse folder episodes');
+  }
+}
+
+function handleTitleInput(val) {
+  if (!isSlugManuallyEdited) {
+    const slug = slugifyText(val);
+    document.getElementById('createSlug').value = slug;
+    document.getElementById('slugPreviewText').textContent = slug || 'your-title';
+  }
+}
+
+function handleSlugInput(val) {
+  isSlugManuallyEdited = true;
+  const clean = slugifyText(val);
+  document.getElementById('slugPreviewText').textContent = clean || 'your-title';
+}
+
+function slugifyText(text) {
+  return (text || '')
+    .toString()
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function handleMovieVideoSelect(val) {
+  const select = document.getElementById('createVideoSelect');
+  const opt = select.selectedOptions[0];
+  if (opt) {
+    const hint = document.getElementById('selectedVideoPathHint');
+    if (hint) hint.textContent = `Linked File: ${opt.dataset.path}`;
+
+    const titleInput = document.getElementById('createTitle');
+    if (!titleInput.value.trim() && opt.dataset.title) {
+      titleInput.value = opt.dataset.title;
+      handleTitleInput(opt.dataset.title);
+    }
+    if (opt.dataset.poster) {
+      const posterInput = document.getElementById('createPosterUrl');
+      if (!posterInput.value.trim()) {
+        posterInput.value = opt.dataset.poster;
+        document.getElementById('createPosterPreview').src = opt.dataset.poster;
+      }
+    }
+  }
+}
+
+function handlePosterUrlInput(val) {
+  const preview = document.getElementById('createPosterPreview');
+  if (preview) {
+    preview.src = val.trim() || '/static/img/default_poster.svg';
+  }
+}
+
+async function handlePosterFileSelect(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  try {
+    showToast('Uploading poster image...');
+    const res = await fetch('/api/poster/upload', {
+      method: 'POST',
+      body: formData
+    });
+    const data = await res.json();
+    if (data.success) {
+      document.getElementById('createPosterUrl').value = data.poster_url;
+      document.getElementById('createPosterPreview').src = data.poster_url;
+      showToast('Poster uploaded successfully!');
+    } else {
+      showToast('Poster upload failed');
+    }
+  } catch (err) {
+    showToast('Error uploading poster');
+  }
+}
+
+/* Series Seasons & Episodes Builder */
+function addSeasonToBuilder(sNum = null) {
+  if (!sNum) {
+    const existing = Object.keys(builderSeasonsData).map(k => parseInt(k)).filter(n => !isNaN(n));
+    const nextNum = existing.length > 0 ? Math.max(...existing) + 1 : 1;
+    sNum = String(nextNum);
+  }
+  if (!builderSeasonsData[sNum]) {
+    builderSeasonsData[sNum] = [];
+  }
+  addEpisodeToSeason(sNum);
+  renderSeasonsBuilder();
+}
+
+function addEpisodeToSeason(sNum, epData = null) {
+  if (!builderSeasonsData[sNum]) builderSeasonsData[sNum] = [];
+  const nextEpNum = builderSeasonsData[sNum].length + 1;
+  const newEp = epData || {
+    episode: nextEpNum,
+    title: `Episode ${nextEpNum}`,
+    video_id: availableVideosList.length > 0 ? availableVideosList[0].id : ''
+  };
+  builderSeasonsData[sNum].push(newEp);
+  renderSeasonsBuilder();
+}
+
+function removeEpisodeFromBuilder(sNum, epIdx) {
+  if (builderSeasonsData[sNum]) {
+    builderSeasonsData[sNum].splice(epIdx, 1);
+    builderSeasonsData[sNum].forEach((ep, i) => {
+      ep.episode = i + 1;
+    });
+    renderSeasonsBuilder();
+  }
+}
+
+function removeSeasonFromBuilder(sNum) {
+  delete builderSeasonsData[sNum];
+  if (Object.keys(builderSeasonsData).length === 0) {
+    builderSeasonsData['1'] = [];
+  }
+  renderSeasonsBuilder();
+}
+
+function renderSeasonsBuilder() {
+  const container = document.getElementById('seasonsBuilderList');
+  if (!container) return;
+  container.innerHTML = '';
+
+  const seasonKeys = Object.keys(builderSeasonsData).sort((a, b) => parseInt(a) - parseInt(b));
+  if (seasonKeys.length === 0) {
+    builderSeasonsData['1'] = [];
+    seasonKeys.push('1');
+  }
+
+  seasonKeys.forEach(sNum => {
+    const episodes = builderSeasonsData[sNum] || [];
+    const card = document.createElement('div');
+    card.className = 'season-builder-card';
+
+    let epRowsHtml = '';
+    episodes.forEach((ep, idx) => {
+      let optHtml = '';
+      availableVideosList.forEach(v => {
+        const isSel = v.id === ep.video_id ? 'selected' : '';
+        optHtml += `<option value="${v.id}" ${isSel}>${v.rel_path} (${v.size || 'HD'})</option>`;
+      });
+
+      epRowsHtml += `
+        <div class="episode-builder-row" data-snum="${sNum}" data-epidx="${idx}">
+          <input type="number" class="form-control ep-input-num" value="${ep.episode}" min="1" style="text-align: center; font-weight: 700;" onchange="updateEpisodeField('${sNum}', ${idx}, 'episode', this.value)">
+          <input type="text" class="form-control ep-input-title" value="${ep.title || ''}" placeholder="Episode Title" onchange="updateEpisodeField('${sNum}', ${idx}, 'title', this.value)">
+          <select class="form-control ep-select-video" onchange="updateEpisodeField('${sNum}', ${idx}, 'video_id', this.value)">
+            ${optHtml || '<option value="">-- No videos available --</option>'}
+          </select>
+          <button type="button" class="btn-remove-row" onclick="removeEpisodeFromBuilder('${sNum}', ${idx})" title="Remove Episode">
+            <svg class="n-icon" style="width: 16px; height: 16px;"><use href="#n-times"></use></svg>
+          </button>
+        </div>
+      `;
+    });
+
+    card.innerHTML = `
+      <div class="season-builder-header">
+        <span class="season-title-pill">Season ${sNum} (${episodes.length} Episodes)</span>
+        <div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="addEpisodeToSeason('${sNum}')" style="margin-right: 6px;">
+            <svg class="n-icon"><use href="#n-plus"></use></svg> Add Ep
+          </button>
+          <button type="button" class="btn-remove-row" onclick="removeSeasonFromBuilder('${sNum}')" title="Delete Season">
+            <svg class="n-icon"><use href="#n-times"></use></svg>
+          </button>
+        </div>
+      </div>
+      <div class="episodes-container">
+        ${epRowsHtml || '<p style="color:#6b7280; font-size:0.85rem; padding: 8px;">No episodes yet in Season ' + sNum + '. Click "+ Add Ep".</p>'}
+      </div>
+    `;
+
+    container.appendChild(card);
+  });
+}
+
+function updateEpisodeField(sNum, epIdx, field, val) {
+  if (builderSeasonsData[sNum] && builderSeasonsData[sNum][epIdx]) {
+    builderSeasonsData[sNum][epIdx][field] = field === 'episode' ? parseInt(val) || (epIdx + 1) : val;
+  }
+}
+
+async function handleCreateSubmit(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btnSaveShowcase');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Publishing...';
+
+  const itemId = document.getElementById('createItemId').value;
+  const itemType = document.getElementById('createItemType').value;
+  const title = document.getElementById('createTitle').value.trim();
+  const slug = slugifyText(document.getElementById('createSlug').value || title);
+  const year = document.getElementById('createYear').value.trim();
+  const description = document.getElementById('createDesc').value.trim();
+  const posterUrl = document.getElementById('createPosterUrl').value.trim();
+  const tagsStr = document.getElementById('createTags').value.trim();
+  const tags = tagsStr ? tagsStr.split(',').map(t => t.trim()).filter(Boolean) : [];
+
+  const payload = {
+    id: itemId || undefined,
+    type: itemType,
+    title: title,
+    slug: slug,
+    year: year,
+    description: description,
+    poster_url: posterUrl,
+    tags: tags
+  };
+
+  if (itemType === 'movie') {
+    const videoSelect = document.getElementById('createVideoSelect');
+    payload.video_id = videoSelect.value;
+    if (!payload.video_id) {
+      showToast('⚠️ Please select a video file for this movie');
+      btn.disabled = false;
+      btn.innerHTML = '<svg class="n-icon"><use href="#n-check"></use></svg> Publish to Home Page';
+      return;
+    }
+  } else {
+    payload.seasons = builderSeasonsData;
+  }
+
+  try {
+    const res = await fetch('/api/showcase/create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.success) {
+      closeCreateModal();
+      mediaCatalog = data.catalog;
+      window.mediaCatalog = mediaCatalog;
+      renderUI();
+      renderTagFilterBar();
+      showToast(`🎬 "${title}" published! Live at localhost/${slug}`);
+    } else {
+      showToast(`Error: ${data.error || 'Failed to save'}`);
+    }
+  } catch (err) {
+    showToast('Failed to connect to server');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<svg class="n-icon"><use href="#n-check"></use></svg> Publish to Home Page';
+  }
+}
+
+function editShowcaseItem(id) {
+  const showcase = (mediaCatalog && mediaCatalog.showcase) || [];
+  const found = showcase.find(it => it.id === id);
+  if (found) {
+    openCreateModal(found);
+  } else {
+    showToast('Item not found');
+  }
+}
+
+async function deleteShowcaseItem(id, title) {
+  if (!confirm(`Are you sure you want to remove "${title}" from your Home Page? (The actual file in storage will NOT be deleted).`)) {
+    return;
+  }
+  try {
+    const res = await fetch('/api/showcase/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: id })
+    });
+    const data = await res.json();
+    if (data.success) {
+      mediaCatalog = data.catalog;
+      window.mediaCatalog = mediaCatalog;
+      renderUI();
+      renderTagFilterBar();
+      showToast(`Removed "${title}" from Home Page`);
+    } else {
+      showToast('Failed to delete item');
+    }
+  } catch (e) {
+    showToast('Error removing item');
+  }
+}
+
+/* ================= CHUNKED UPLOAD MODULE ================= */
+let currentUploadedVideo = null;
+
+function openUploadModal() {
+  resetUploadForm();
+  const modal = document.getElementById('uploadModal');
+  if (modal) modal.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+function closeUploadModal() {
+  const modal = document.getElementById('uploadModal');
+  if (modal) modal.style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+function resetUploadForm() {
+  selectedUploadFile = null;
+  currentUploadedVideo = null;
+  document.getElementById('uploadFileInput').value = '';
+  document.getElementById('uploadDropzone').style.display = 'block';
+  document.getElementById('dropzoneHeading').textContent = 'Drag & drop video or image file here';
+  document.getElementById('uploadProgressBox').style.display = 'none';
+  document.getElementById('uploadCompleteCard').style.display = 'none';
+  document.getElementById('btnStartUpload').disabled = true;
+  document.getElementById('btnStartUpload').style.display = 'inline-block';
+}
+
+function handleUploadFileSelect(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  selectedUploadFile = file;
+
+  const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+  document.getElementById('dropzoneHeading').textContent = `Selected: ${file.name} (${sizeMb} MB)`;
+  document.getElementById('btnStartUpload').disabled = false;
+}
+
+// Drag & drop listeners
+const dropzone = document.getElementById('uploadDropzone');
+if (dropzone) {
+  ['dragenter', 'dragover'].forEach(name => {
+    dropzone.addEventListener(name, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropzone.classList.add('drag-active');
+    });
+  });
+  ['dragleave', 'drop'].forEach(name => {
+    dropzone.addEventListener(name, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropzone.classList.remove('drag-active');
+    });
+  });
+  dropzone.addEventListener('drop', (e) => {
+    const file = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) {
+      selectedUploadFile = file;
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      document.getElementById('dropzoneHeading').textContent = `Selected: ${file.name} (${sizeMb} MB)`;
+      document.getElementById('btnStartUpload').disabled = false;
+    }
+  });
+}
+
+async function startChunkedUpload() {
+  if (!selectedUploadFile) return;
+
+  const file = selectedUploadFile;
+  const targetDir = document.getElementById('uploadTargetSubfolder').value;
+  const btn = document.getElementById('btnStartUpload');
+  btn.disabled = true;
+  btn.textContent = 'Uploading...';
+
+  document.getElementById('uploadDropzone').style.display = 'none';
+  document.getElementById('uploadProgressBox').style.display = 'block';
+  document.getElementById('uploadingFileName').textContent = file.name;
+
+  const chunkSize = 2 * 1024 * 1024; // 2MB chunk
+  const totalChunks = Math.ceil(file.size / chunkSize);
+  let chunkIndex = 0;
+  const startTime = Date.now();
+
+  for (let offset = 0; offset < file.size; offset += chunkSize) {
+    const chunk = file.slice(offset, offset + chunkSize);
+    const formData = new FormData();
+    formData.append('file', chunk);
+    formData.append('filename', file.name);
+    formData.append('chunk_index', chunkIndex);
+    formData.append('total_chunks', totalChunks);
+    formData.append('target_dir', targetDir);
+
+    try {
+      const res = await fetch('/api/fs/upload', {
+        method: 'POST',
+        body: formData
+      });
+      const data = await res.json();
+      if (!data.success) {
+        showToast(`Upload error: ${data.error || 'Failed chunk'}`);
+        btn.disabled = false;
+        btn.textContent = 'Resume Upload';
+        return;
+      }
+
+      chunkIndex++;
+      const uploadedBytes = Math.min(offset + chunkSize, file.size);
+      const pct = Math.round((uploadedBytes / file.size) * 100);
+      document.getElementById('uploadProgressBarFill').style.width = `${pct}%`;
+      document.getElementById('uploadingPct').textContent = `${pct}%`;
+
+      const mbDone = (uploadedBytes / (1024 * 1024)).toFixed(1);
+      const mbTotal = (file.size / (1024 * 1024)).toFixed(1);
+      document.getElementById('uploadBytesText').textContent = `${mbDone} MB / ${mbTotal} MB`;
+
+      const elapsedSec = (Date.now() - startTime) / 1000;
+      const speedMb = elapsedSec > 0 ? ((uploadedBytes / (1024 * 1024)) / elapsedSec).toFixed(1) : '0';
+      document.getElementById('uploadSpeedText').textContent = `${speedMb} MB/s`;
+
+      if (data.completed) {
+        document.getElementById('uploadProgressBox').style.display = 'none';
+        document.getElementById('uploadCompleteCard').style.display = 'block';
+        document.getElementById('uploadedFileDest').textContent = `Saved to ${data.path}`;
+        document.getElementById('btnStartUpload').style.display = 'none';
+
+        currentUploadedVideo = data.video || {
+          id: '',
+          title: file.name.replace(/\.[^/.]+$/, ''),
+          filename: file.name
+        };
+        showToast('🎉 File uploaded and scanned successfully!');
+        loadLibrary();
+      }
+    } catch (e) {
+      console.error('Upload exception:', e);
+      showToast('Network error during upload');
+      btn.disabled = false;
+      btn.textContent = 'Retry Upload';
+      return;
+    }
+  }
+}
+
+function createFromUploadedVideo() {
+  if (!currentUploadedVideo) return;
+  closeUploadModal();
+
+  const titleGuess = (currentUploadedVideo.title || currentUploadedVideo.filename || '')
+    .replace(/\.[^/.]+$/, '')
+    .replace(/[._-]+/g, ' ')
+    .trim();
+
+  openCreateModal({
+    type: 'movie',
+    title: titleGuess,
+    slug: slugifyText(titleGuess),
+    video_id: currentUploadedVideo.id || '',
+    poster_url: currentUploadedVideo.poster_url || ''
+  });
+}
+
+window.openCreateModal = openCreateModal;
+window.closeCreateModal = closeCreateModal;
+window.switchCreateType = switchCreateType;
+window.handleTitleInput = handleTitleInput;
+window.handleSlugInput = handleSlugInput;
+window.handlePosterFileSelect = handlePosterFileSelect;
+window.handlePosterUrlInput = handlePosterUrlInput;
+window.handleMovieVideoSelect = handleMovieVideoSelect;
+window.filterAvailableVideos = filterAvailableVideos;
+window.addSeasonToBuilder = addSeasonToBuilder;
+window.addEpisodeToSeason = addEpisodeToSeason;
+window.removeEpisodeFromBuilder = removeEpisodeFromBuilder;
+window.removeSeasonFromBuilder = removeSeasonFromBuilder;
+window.updateEpisodeField = updateEpisodeField;
+window.handleCreateSubmit = handleCreateSubmit;
+window.editShowcaseItem = editShowcaseItem;
+window.deleteShowcaseItem = deleteShowcaseItem;
+window.openUploadModal = openUploadModal;
+window.closeUploadModal = closeUploadModal;
+window.handleUploadFileSelect = handleUploadFileSelect;
+window.startChunkedUpload = startChunkedUpload;
+window.createFromUploadedVideo = createFromUploadedVideo;
+window.resetUploadForm = resetUploadForm;
+window.loadQuickCandidates = loadQuickCandidates;
+window.filterQuickCandidates = filterQuickCandidates;
+window.quickImportItem = quickImportItem;
+window.quickImportAll = quickImportAll;
+window.handleSeriesFolderSelect = handleSeriesFolderSelect;
+window.toggleUploadButtonState = toggleUploadButtonState;
+window.openPrivacyModal = openPrivacyModal;
+window.closePrivacyModal = closePrivacyModal;
+window.openTermsModal = openTermsModal;
+window.closeTermsModal = closeTermsModal;
+window.openRefundModal = openRefundModal;
+window.closeRefundModal = closeRefundModal;
+window.openCookieModal = openCookieModal;
+window.closeCookieModal = closeCookieModal;
+window.openShortcutsModal = openShortcutsModal;
+window.closeShortcutsModal = closeShortcutsModal;
+window.openDataDeletionModal = openDataDeletionModal;
+window.closeDataDeletionModal = closeDataDeletionModal;
+window.purgeAllLocalData = purgeAllLocalData;
+window.confirmPurgeAllData = confirmPurgeAllData;
+
 
